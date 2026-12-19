@@ -104,7 +104,7 @@ export function ShareActions({ card }: { card: CampaignCard }) {
       </PrimaryLink>
       <Link
         href="/make"
-        className="py-1 text-center text-[14px] font-semibold text-cream-muted underline underline-offset-4"
+        className="py-1 text-center text-[14px] font-semibold text-campaign underline underline-offset-4"
       >
         {copy.makeMine}
       </Link>

@@ -11,6 +11,8 @@ export type Song = {
 export type CampaignCard = Song & {
   cardId: string;
   message: string;
+  /** 시안의 "from. 닉네임". 백엔드에 아직 없어 선택 값 */
+  nickname?: string;
 };
 
 export const MESSAGE_MAX_LENGTH = 50;

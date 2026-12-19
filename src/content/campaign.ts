@@ -8,13 +8,20 @@ export const campaignCopy = {
     description: "누군가의 올해의 노래를 듣고, 나의 올해의 노래를 LP로 남겨 보세요.",
   },
   home: {
-    heading: "올해, 당신의 노래는\n무엇이었나요?",
-    hint: "바늘을 LP 위에 올리면\n누군가의 올해의 노래가 흘러나와요",
-    dragHint: "바늘을 끌어 LP에 올려 보세요",
+    heading: "오늘의 겨울 사연",
+    subheading: "누군가 노래에 남긴 이야기를 랜덤으로 들려드려요",
+    noteTitle: "바늘을 LP 위에 올려보세요",
+    // 시안은 "1분 동안"이지만 Apple Music 미리듣기는 30초라 재생 시간을 적지 않는다
+    noteBody: "끌어서 올리면 사연 하나가 흘러나와요",
     needleLabel: "바늘을 LP에 올려 랜덤 사연 듣기",
-    empty: "아직 남겨진 LP가 없어요.\n첫 번째 올해의 노래를 남겨 주세요.",
-    error: "LP를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
-    quoteLabel: "이 노래에 남긴 한 줄",
+    emptyTitle: "아직 남겨진 LP가 없어요",
+    emptyBody: "첫 번째 올해의 노래를 남겨 주세요",
+    errorTitle: "LP를 불러오지 못했어요",
+    errorBody: "잠시 후 다시 시도해 주세요",
+    from: "from.",
+    // TODO: 카드에 닉네임 필드가 생기면 그 값을 쓴다
+    anonymous: "익명의 누군가",
+    previewLabel: "미리듣기",
     cta: "내 올해의 LP 만들기",
   },
   make: {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { NowPlaying } from "@/components/player/NowPlaying";
+import { NowPlaying, StoryNote } from "@/components/player/NowPlaying";
 import { PLAY_ANGLE, REST_ANGLE, TurntableScene } from "@/components/turntable/TurntableScene";
 import { campaignCopy } from "@/content/campaign";
 import { track } from "@/lib/analytics";
@@ -15,6 +15,8 @@ type Props = {
   card?: CampaignCard;
   /** 하단 CTA 영역 (홈: LP 만들기 버튼, 카드: 공유 버튼들) */
   footer: ReactNode;
+  /** true 면 사연을 한 번 들은 뒤(또는 카드가 없을 때)부터 footer 를 보여준다 — 시안(19안) 홈 */
+  footerAfterPlay?: boolean;
 };
 
 async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
@@ -30,7 +32,7 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
  * iOS Safari 는 사용자 제스처 안에서 동기로 play() 해야 소리가 난다. 그래서 랜덤 카드는 미리 받아 두고(queued),
  * 바늘을 올리는 순간 src 를 바꿔 바로 재생한다.
  */
-export function TurntableStage({ card: fixedCard, footer }: Props) {
+export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = false }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [current, setCurrent] = useState<CampaignCard | null>(fixedCard ?? null);
   const [queued, setQueued] = useState<CampaignCard | null>(null);
@@ -56,7 +58,6 @@ export function TurntableStage({ card: fixedCard, footer }: Props) {
 
   useEffect(() => {
     // 마운트 시 첫 카드를 미리 받아 둔다 (외부 데이터 동기화)
-
     void prefetch();
   }, [prefetch]);
 
@@ -80,32 +81,37 @@ export function TurntableStage({ card: fixedCard, footer }: Props) {
     playCard(card);
   };
 
-  const dropNeedle = async () => {
+  /**
+   * 바늘 내리기. 홈에서 바늘로 올리면(fresh) 매번 새 랜덤 사연 — 시안: 바늘을 들었다 다시 올리면 다른 사연.
+   * 재생 버튼으로 내리면 듣던 사연을 이어서 듣는다.
+   */
+  const dropNeedle = async ({ fresh }: { fresh: boolean }) => {
     setArmDown(true);
     setArmAngle(PLAY_ANGLE);
 
-    if (current) {
+    if (current && (fixedCard || !fresh)) {
       playCard(current);
       return;
     }
-    // 랜덤 모드 첫 재생
     let card = queued;
     if (!card) {
       try {
         card = await fetchRandom(seen.current);
       } catch {
-        setStatus("error");
+        if (!current) setStatus("error");
       }
     }
     if (!card) {
+      // 더 들려줄 새 사연이 없으면 듣던 사연을 다시 튼다
+      if (current) return playCard(current);
       setStatus((s) => (s === "error" ? s : "empty"));
       setArmDown(false);
       setArmAngle(REST_ANGLE);
       return;
     }
     setQueued(null);
-    showCard(card, { remember: false });
-    track({ name: "needle_drop", params: { card_id: card.cardId } });
+    showCard(card, { remember: true });
+    track({ name: current ? "random_next" : "needle_drop", params: { card_id: card.cardId } });
     void prefetch();
   };
 
@@ -117,23 +123,22 @@ export function TurntableStage({ card: fixedCard, footer }: Props) {
 
   const onArmRelease = (angle: number, moved: boolean) => {
     const shouldDrop = moved ? angle > (REST_ANGLE + PLAY_ANGLE) / 2 : !armDown;
-    if (shouldDrop) void dropNeedle();
+    if (shouldDrop) void dropNeedle({ fresh: true });
     else liftNeedle();
   };
 
   const togglePlay = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (!armDown) return void dropNeedle();
+    if (!armDown) return void dropNeedle({ fresh: !current });
     if (audio.paused) {
       if (current) playCard(current);
     } else audio.pause();
   };
 
   const next = () => {
+    if (!current || !armDown) return void dropNeedle({ fresh: true });
     if (!queued) return void prefetch();
-    setArmDown(true);
-    setArmAngle(PLAY_ANGLE);
     showCard(queued, { remember: true });
     track({ name: "random_next", params: { card_id: queued.cardId } });
     setQueued(null);
@@ -145,35 +150,36 @@ export function TurntableStage({ card: fixedCard, footer }: Props) {
     if (!last) return;
     setHistory((h) => h.slice(0, -1));
     if (current) setQueued(current);
+    setArmDown(true);
+    setArmAngle(PLAY_ANGLE);
     showCard(last, { remember: false });
   };
 
+  const showFooter = !footerAfterPlay || current !== null || status !== "idle";
+
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden">
-      <section
-        className="relative z-10 px-6 pt-14 [@media(max-height:700px)]:pt-8"
-        aria-live="polite"
-      >
-        {current && armDown ? (
-          <NowPlaying
-            card={current}
-            playing={playing}
-            currentTime={time.current}
-            duration={time.duration}
-            onTogglePlay={togglePlay}
-            onPrev={fixedCard || history.length === 0 ? undefined : prev}
-            onNext={fixedCard ? undefined : next}
-            onSeek={(t) => {
-              if (audioRef.current) audioRef.current.currentTime = t;
-            }}
-          />
-        ) : (
-          <Intro status={status} />
-        )}
+      {/* 위쪽(플레이어 + 쪽지)은 바늘 전후 높이가 같다 → LP가 움직이지 않고 내용만 페이드로 바뀐다 */}
+      <section className="relative z-10 px-6 pt-14 short:pt-6" aria-live="polite">
+        <NowPlaying
+          card={current}
+          playing={playing}
+          currentTime={time.current}
+          duration={time.duration}
+          onTogglePlay={togglePlay}
+          onPrev={fixedCard || history.length === 0 ? undefined : prev}
+          onNext={fixedCard ? undefined : next}
+          onSeek={(t) => {
+            if (audioRef.current) audioRef.current.currentTime = t;
+          }}
+        />
+        <div className="mt-5 short:mt-3">
+          <StoryNote card={current} status={status} />
+        </div>
       </section>
 
-      {/* 하단 LP: 최대 시안 비율(390:420)까지 커지고, 작은 화면에서는 줄어든다. 남는 공간은 위쪽 auto 여백이 흡수 */}
-      <div className="relative mt-auto max-h-[calc(min(100vw,430px)*420/390)] min-h-[220px] w-full flex-1">
+      {/* 하단 LP: 최대 시안 비율(390:470)까지 커지고, 작은 화면에서는 줄어든다 */}
+      <div className="relative mt-auto max-h-[calc(min(100vw,430px)*470/390)] min-h-[240px] w-full flex-1">
         <TurntableScene
           armAngle={armAngle}
           armDown={armDown}
@@ -184,9 +190,11 @@ export function TurntableStage({ card: fixedCard, footer }: Props) {
         />
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[430px] px-6 pb-[max(24px,env(safe-area-inset-bottom))]">
-        <div className="pointer-events-auto">{footer}</div>
-      </div>
+      {showFooter && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[430px] px-6 pb-[max(28px,env(safe-area-inset-bottom))] motion-safe:animate-fade-in">
+          <div className="pointer-events-auto">{footer}</div>
+        </div>
+      )}
 
       <audio
         ref={audioRef}
@@ -207,25 +215,5 @@ export function TurntableStage({ card: fixedCard, footer }: Props) {
         }
       />
     </main>
-  );
-}
-
-function Intro({ status }: { status: Status }) {
-  const copy = campaignCopy.home;
-  const message = status === "empty" ? copy.empty : status === "error" ? copy.error : copy.hint;
-  return (
-    <div className="flex flex-col items-center pt-10 text-center">
-      <h1 className="text-[30px] leading-snug font-bold tracking-tight whitespace-pre-line text-cream">
-        {copy.heading}
-      </h1>
-      <p className="mt-5 text-[16px] leading-relaxed font-medium whitespace-pre-line text-cream-muted">
-        {message}
-      </p>
-      {status === "idle" && (
-        <p className="mt-8 text-[13px] font-semibold text-cream-muted motion-safe:animate-pulse">
-          {copy.dragHint}
-        </p>
-      )}
-    </div>
   );
 }

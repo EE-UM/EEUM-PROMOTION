@@ -4,6 +4,13 @@ import { campaignCopy } from "@/content/campaign";
 
 export default function Home() {
   return (
-    <TurntableStage footer={<PrimaryLink href="/make">{campaignCopy.home.cta}</PrimaryLink>} />
+    <TurntableStage
+      footerAfterPlay
+      footer={
+        <PrimaryLink href="/make" variant="onLabel">
+          {campaignCopy.home.cta}
+        </PrimaryLink>
+      }
+    />
   );
 }

@@ -1,19 +1,31 @@
 "use client";
 
+import { Yellowtail } from "next/font/google";
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-/**
- * 시안의 하단 LP + 톤암. 390 폭 기준 좌표계(viewBox 0 0 390 420)로 그리고 같은 비율의 컨테이너에 맞춘다.
- *  - LP: 중심 (195, 420), 반지름 360 — 화면 양옆으로 넘친다
- *  - 톤암 축: (360, 30). 0° 가 LP 위(재생), REST_ANGLE 이 LP 밖(정지)
- */
-export const REST_ANGLE = -22;
-export const PLAY_ANGLE = 0;
+// 시안(19안)의 점묘 "Eeum" 레터링용 스크립트 폰트. TODO: 디자이너 원본 SVG 를 받으면 교체
+const script = Yellowtail({ weight: "400", subsets: ["latin"], display: "swap" });
 
-const PIVOT = { x: 360, y: 30 };
-const HEAD = { x: 322, y: 262 };
+/**
+ * 시안(19안) 하단: 점묘 "Eeum" 레터링 + LP + 톤암. 390 폭 기준 좌표계(viewBox 0 0 390 470)로 그리고
+ * 컨테이너 아래쪽에 맞춘다(xMidYMax meet).
+ *  - LP: 중심 (195, 518), 반지름 367 — 화면 양옆·아래로 넘친다. 라벨 반지름 178
+ *  - 톤암 축 (321, 54). REST_ANGLE(0°) 은 헤드가 과녁 오른쪽, PLAY_ANGLE 은 헤드가 과녁(DROP) 위
+ */
+export const REST_ANGLE = 0;
+export const PLAY_ANGLE = 15.5;
+
+const PIVOT = { x: 321, y: 54 };
+const HEAD = { x: 283, y: 298 };
+const DROP = { x: 223, y: 283 };
+const LP = { x: 195, y: 518, r: 367, label: 178 };
 const BASE_ANGLE = Math.atan2(HEAD.y - PIVOT.y, HEAD.x - PIVOT.x);
-const GROOVES = Array.from({ length: 22 }, (_, i) => 350 - i * 8);
+const GROOVES = Array.from({ length: 30 }, (_, i) => LP.r - 8 - i * 6);
+const SPARKLES = [
+  { x: 62, y: 22, s: 5 },
+  { x: 46, y: 44, s: 7 },
+  { x: 268, y: 28, s: 8 },
+];
 
 type Props = {
   armAngle: number;
@@ -45,7 +57,7 @@ export function TurntableScene({
     if (!svg || !ctm) return armAngle;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
     const deg = ((Math.atan2(p.y - PIVOT.y, p.x - PIVOT.x) - BASE_ANGLE) * 180) / Math.PI;
-    return Math.min(PLAY_ANGLE + 3, Math.max(REST_ANGLE, deg));
+    return Math.min(PLAY_ANGLE + 3, Math.max(REST_ANGLE - 2, deg));
   };
 
   const onPointerDown = (e: PointerEvent<SVGGElement>) => {
@@ -74,58 +86,101 @@ export function TurntableScene({
     }
   };
 
+  const showTarget = !armDown && !dragging;
+
   return (
     <svg
       ref={svgRef}
-      viewBox="0 0 390 420"
+      viewBox="0 0 390 470"
       preserveAspectRatio="xMidYMax meet"
       className="absolute inset-0 h-full w-full touch-none select-none"
     >
       <defs>
+        <pattern id={`${id}-dots`} width="4.2" height="4.2" patternUnits="userSpaceOnUse">
+          <circle cx="2.1" cy="2.1" r="1.45" className="fill-cream" />
+        </pattern>
+        <mask id={`${id}-lettering`}>
+          <text
+            x="195"
+            y="150"
+            textAnchor="middle"
+            fontSize="150"
+            fill="white"
+            style={{ fontFamily: script.style.fontFamily }}
+          >
+            Eeum
+          </text>
+        </mask>
         <radialGradient id={`${id}-glow`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" style={{ stopColor: "var(--color-campaign-deep)", stopOpacity: 0.9 }} />
+          <stop
+            offset="0.8"
+            style={{ stopColor: "var(--color-campaign-deep)", stopOpacity: 0.9 }}
+          />
           <stop offset="1" style={{ stopColor: "var(--color-campaign-deep)", stopOpacity: 0 }} />
         </radialGradient>
         <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" style={{ stopColor: "var(--color-cream)", stopOpacity: 0 }} />
-          <stop offset="0.45" style={{ stopColor: "var(--color-cream)", stopOpacity: 0.07 }} />
+          <stop offset="0.45" style={{ stopColor: "var(--color-cream)", stopOpacity: 0.06 }} />
           <stop offset="0.55" style={{ stopColor: "var(--color-cream)", stopOpacity: 0 }} />
         </linearGradient>
       </defs>
 
+      {/* 점묘 "Eeum" 레터링과 반짝이 */}
+      <g aria-hidden opacity="0.28">
+        <rect width="390" height="200" fill={`url(#${id}-dots)`} mask={`url(#${id}-lettering)`} />
+        {SPARKLES.map(({ x, y, s }) => (
+          <path
+            key={`${x}-${y}`}
+            d={`M${x} ${y - s}V${y + s}M${x - s} ${y}H${x + s}`}
+            className="stroke-cream"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        ))}
+      </g>
+
       {/* LP 뒤 그림자 */}
-      <circle cx="195" cy="430" r="400" fill={`url(#${id}-glow)`} />
+      <circle cx={LP.x} cy={LP.y + 8} r={LP.r + 30} fill={`url(#${id}-glow)`} />
 
       {/* LP */}
       <g
         className={spinning ? "animate-spin-record" : undefined}
-        style={{ transformOrigin: "195px 420px", transformBox: "view-box" }}
+        style={{ transformOrigin: `${LP.x}px ${LP.y}px`, transformBox: "view-box" }}
       >
-        <circle cx="195" cy="420" r="360" className="fill-vinyl" />
+        <circle cx={LP.x} cy={LP.y} r={LP.r} className="fill-vinyl" />
         {GROOVES.map((r) => (
           <circle
             key={r}
-            cx="195"
-            cy="420"
+            cx={LP.x}
+            cy={LP.y}
             r={r}
             fill="none"
             className="stroke-vinyl-groove"
-            strokeWidth="0.8"
+            strokeWidth="0.7"
           />
         ))}
-        <circle cx="195" cy="420" r="360" fill={`url(#${id}-sheen)`} />
-        <circle cx="195" cy="420" r="170" className="fill-cream" />
-        <circle
-          cx="195"
-          cy="420"
-          r="150"
-          fill="none"
-          className="stroke-cream-shade"
-          strokeWidth="1"
-        />
+        <circle cx={LP.x} cy={LP.y} r={LP.r} fill={`url(#${id}-sheen)`} />
+        <circle cx={LP.x} cy={LP.y} r={LP.label} className="fill-cream" />
       </g>
 
-      {/* 톤암 — 드래그하거나 눌러서 LP 위에 올린다 */}
+      {/* 바늘을 올릴 자리 — 바늘이 올라가 있을 때만 */}
+      <g
+        aria-hidden
+        className="transition-opacity duration-300"
+        style={{ opacity: showTarget ? 1 : 0 }}
+      >
+        <circle
+          cx={DROP.x}
+          cy={DROP.y}
+          r="15"
+          fill="none"
+          className="stroke-cream"
+          strokeWidth="1.6"
+        />
+        <circle cx={DROP.x} cy={DROP.y} r="5" className="fill-cream" />
+      </g>
+
+      {/* 톤암 — 드래그하거나 눌러서 과녁 위에 올린다 */}
       <g
         role="button"
         tabIndex={0}
@@ -146,37 +201,37 @@ export function TurntableScene({
       >
         {/* 터치 영역 확대용 투명 경로 */}
         <path
-          d="M360 30 C 376 100, 384 170, 352 232 L 322 262"
+          d="M321 54 C 352 130, 352 215, 283 298"
           fill="none"
           stroke="transparent"
           strokeWidth="44"
           strokeLinecap="round"
         />
         <path
-          d="M360 54 C 374 110, 380 172, 350 232 L 334 250"
+          d="M321 54 C 352 130, 352 215, 296 286"
           fill="none"
           className="stroke-cream"
-          strokeWidth="4"
+          strokeWidth="4.5"
           strokeLinecap="round"
         />
-        <g transform="translate(322 262) rotate(42)">
-          <rect x="-11" y="-20" width="22" height="40" rx="4" className="fill-cream" />
-          <rect x="-3" y="18" width="6" height="7" rx="1" className="fill-vinyl-groove" />
+        <g transform={`translate(${HEAD.x} ${HEAD.y}) rotate(38)`}>
+          <rect x="-9.5" y="-16" width="19" height="32" rx="5" className="fill-cream" />
+          <rect x="-4.5" y="-9" width="9" height="2" rx="1" className="fill-cream-shade" />
         </g>
-        <circle cx="360" cy="30" r="25" className="fill-cream" />
+        <circle cx={PIVOT.x} cy={PIVOT.y} r="22" className="fill-cream" />
+        <circle cx={PIVOT.x} cy={PIVOT.y} r="15" className="fill-cream-shade/40" />
         <circle
-          cx="360"
-          cy="30"
-          r="17"
+          cx={PIVOT.x}
+          cy={PIVOT.y}
+          r="15"
           fill="none"
           className="stroke-cream-shade"
-          strokeWidth="2"
+          strokeWidth="1.5"
         />
-        <circle cx="360" cy="30" r="6" className="fill-cream-shade" />
         <circle
-          cx="360"
-          cy="30"
-          r="30"
+          cx={PIVOT.x}
+          cy={PIVOT.y}
+          r="27"
           fill="none"
           className="arm-focus stroke-cream opacity-0"
           strokeWidth="2"
