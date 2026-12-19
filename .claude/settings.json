@@ -19,14 +19,11 @@
       "Bash(git log:*)",
       "Bash(git branch:*)",
       "Bash(gh api repos/EE-UM/*)",
-      "Bash(gh repo view EE-UM/*)"
+      "Bash(gh repo view EE-UM/*)",
+      "Bash(node scripts/qa-screens.mjs:*)",
+      "Bash(npx next typegen)"
     ],
-    "ask": [
-      "Bash(npm install:*)",
-      "Bash(npm uninstall:*)",
-      "Bash(git push:*)",
-      "Bash(vercel:*)"
-    ],
+    "ask": ["Bash(npm install:*)", "Bash(npm uninstall:*)", "Bash(git push:*)", "Bash(vercel:*)"],
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",

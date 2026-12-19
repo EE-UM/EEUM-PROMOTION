@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/*
+ * 브랜드 토큰 — 컴포넌트에서는 이 토큰의 Tailwind 클래스만 쓴다 (hex 직접 사용은 훅이 막는다).
+ * 이음 기본 토큰은 EEUM-RN theme.ts / eeum.site web.css 와 같고,
+ * campaign-* 는 연말 캠페인 "올해의 LP" 시안에서 뽑은 값이다.
+ */
+@theme {
+  /* 이음 기본 */
+  --color-main: #f5f4f0;
+  --color-content: #eae8e0;
+  --color-accent: #c33d32;
+  --color-text: #1d1d1d;
+  --color-footnote: #8a8a8a;
+  --color-gray: #8e8e93;
+
+  /* 연말 캠페인 */
+  --color-campaign: #6e2522; /* 배경 */
+  --color-campaign-deep: #5a1d1b; /* 배경 아래쪽 그림자 */
+  --color-cream: #f4ead8; /* 제목, 재생 버튼, LP 라벨, 톤암 */
+  --color-cream-muted: #d4b8aa; /* 아티스트, 시간, 보조 문구 */
+  --color-cream-shade: #c9bba2; /* 톤암 헤드 음영 */
+  --color-cta: #8a2d2b; /* 하단 CTA 버튼 */
+  --color-vinyl: #191919;
+  --color-vinyl-groove: #2a2a2a;
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    sans-serif;
+
+  --animate-spin-record: spin 3.2s linear infinite;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--color-campaign);
+}
+
+body {
+  background: var(--color-campaign);
+  color: var(--color-cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* base 레이어에 둬야 유틸리티(outline-none 등)가 덮어쓸 수 있다 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-cream);
+    outline-offset: 3px;
+  }
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
