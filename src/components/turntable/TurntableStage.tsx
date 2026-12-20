@@ -29,6 +29,8 @@ type Props = {
   footer: ReactNode;
   /** true 면 사연을 들은 뒤(또는 카드가 없을 때)부터 footer 를 보여준다 — 시안 홈 */
   footerAfterPlay?: boolean;
+  /** true 면 footer 를 화면 아래가 아니라 LP 라벨 위(시안 알약 버튼 자리)에 둔다 */
+  footerOnLabel?: boolean;
 };
 
 async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
@@ -41,12 +43,15 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 /**
  * 시안(19안 최종) 화면 크기 맞춤.
  *  --u : 위쪽(플레이어·쪽지) 1px. 화면 폭 기준 (390 → 1px, 최대 430 폭)
- *  --ub: 아래쪽(레터링·LP·톤암) 1px. 세로가 모자라면 위쪽(380px)을 뺀 나머지에 맞춰 더 줄인다
+ *  --ub: 아래쪽(레터링·LP·톤암) 1px. 세로가 모자라면 줄이되, LP 라벨 맨 아래 32px 까지는 화면 밖으로
+ *        내보내 덜 줄인다 (라벨 위 알약 버튼 자리(시안 y 762~812)는 남긴다)
  */
 const SCALE: CSSProperties = {
   ["--u" as string]: "calc(min(100vw, 430px) / 390)",
   ["--ub" as string]:
-    "max(calc(var(--u) * 0.55), min(var(--u), calc((100dvh - 380 * var(--u)) / 462)))",
+    "max(calc(var(--u) * 0.55), min(var(--u), calc((100dvh - 380 * var(--u)) / 430)))",
+  /** 아래쪽 영역의 top: 화면 아래에 붙이되 위쪽(380)과 겹치면 아래로 밀어 라벨 끝을 잘라낸다 */
+  ["--scene-top" as string]: "max(calc(380 * var(--u)), calc(100% - 462 * var(--ub)))",
 };
 
 /**
@@ -58,7 +63,12 @@ const SCALE: CSSProperties = {
  * 동작(시안): 일시정지 상태에서 바늘을 올리면 이어 듣기, 바늘을 들었다 다시 올리면 새 사연,
  * 미리듣기가 끝나면 바늘이 제자리로 돌아간다.
  */
-export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = false }: Props) {
+export function TurntableStage({
+  card: fixedCard,
+  footer,
+  footerAfterPlay = false,
+  footerOnLabel = false,
+}: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [current, setCurrent] = useState<CampaignCard | null>(fixedCard ?? null);
   const [queued, setQueued] = useState<CampaignCard | null>(null);
@@ -191,7 +201,8 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
 
   return (
     <main
-      className="relative mx-auto h-dvh min-h-[540px] w-full max-w-[430px] overflow-hidden"
+      // 가로는 넘쳐도 보이게(데스크톱에서도 LP가 둥글게 이어지도록), 세로만 자른다
+      className="relative mx-auto h-dvh min-h-[540px] w-full max-w-[430px] overflow-x-visible overflow-y-clip"
       style={SCALE}
     >
       {/* 위쪽: 플레이어 + 쪽지. 쪽지는 시안처럼 절대 위치라 내용이 바뀌어도 다른 요소가 움직이지 않는다 */}
@@ -217,8 +228,12 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
 
       {/* 아래쪽: 시안 y 382~844 구간을 화면 아래에 붙인다 */}
       <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2"
-        style={{ width: "calc(390 * var(--ub))", height: "calc(462 * var(--ub))" }}
+        className="absolute left-1/2 -translate-x-1/2"
+        style={{
+          width: "calc(390 * var(--ub))",
+          height: "calc(462 * var(--ub))",
+          top: "var(--scene-top)",
+        }}
       >
         <TurntableScene
           armAngle={armAngle}
@@ -230,17 +245,28 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
         />
       </div>
 
-      {showFooter && (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20"
-          style={{
-            padding: `0 ${u(24)}`,
-            paddingBottom: `max(calc(32 * var(--ub)), env(safe-area-inset-bottom))`,
-          }}
-        >
-          <div className="pointer-events-auto">{footer}</div>
-        </div>
-      )}
+      {showFooter &&
+        (footerOnLabel ? (
+          // 시안: LP 라벨 위 (중심 y 787). 화면이 짧으면 화면 아래 여백 안으로 끌어올린다
+          <div
+            className="absolute left-1/2 z-20 -translate-1/2"
+            style={{
+              top: `min(calc(var(--scene-top) + 405 * var(--ub)), calc(100% - 25 * var(--u) - max(12px, env(safe-area-inset-bottom))))`,
+            }}
+          >
+            {footer}
+          </div>
+        ) : (
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20"
+            style={{
+              padding: `0 ${u(24)}`,
+              paddingBottom: `max(calc(32 * var(--ub)), env(safe-area-inset-bottom))`,
+            }}
+          >
+            <div className="pointer-events-auto">{footer}</div>
+          </div>
+        ))}
 
       <audio
         ref={audioRef}

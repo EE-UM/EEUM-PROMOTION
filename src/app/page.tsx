@@ -6,6 +6,7 @@ export default function Home() {
   return (
     <TurntableStage
       footerAfterPlay
+      footerOnLabel
       footer={
         <PrimaryLink href="/make" variant="onLabel">
           {campaignCopy.home.cta}

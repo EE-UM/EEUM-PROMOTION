@@ -97,7 +97,7 @@ node scripts/qa-screens.mjs <outDir> [baseUrl] [cardId]  # 390/360 스크린샷 
 ```
 src/
 ├── app/
-│   ├── layout.tsx              # Pretendard, 전역 메타데이터, GA4
+│   ├── layout.tsx              # Noto Sans KR(next/font), 전역 메타데이터, GA4
 │   ├── page.tsx                # 홈 — 턴테이블(랜덤 사연)
 │   ├── make/page.tsx           # 올해의 노래 남기기
 │   ├── c/[cardId]/             # 공유 카드: page, opengraph-image(1200×630), story/route(1080×1920)
@@ -131,7 +131,8 @@ iOS 앱(EEUM-RN `shared/ui/theme.ts`)과 공개 웹(`static/web/web.css`)의 토
 캠페인 토큰 (시안에서 추출, `globals.css` `@theme`): `campaign #6E2522`, `cream #F4EAD8`, `cream-muted #D4B8AA`, `cta #8A2D2B`, `vinyl #191919` 등.
 CSS 변수를 못 쓰는 곳(메타데이터 `themeColor`, `next/og`)은 `src/lib/palette.ts` 상수를 쓰고, 값은 `globals.css` 와 같게 유지한다.
 
-- 폰트: **Pretendard Variable** — `pretendard` 패키지의 dynamic-subset CSS (OG 이미지는 `assets/fonts/*.otf`)
+- 폰트: **Noto Sans KR** — 19안 최종 시안 기준, `next/font/google` (OG 이미지는 `assets/fonts/` 의 Pretendard otf)
+- 홈 화면 기준 시안: "이음 메인 재생 화면 - 19안 최종.html" (390×844). 좌표·색·동작을 그 값 그대로 쓴다
 - 로고·아이콘 원본: EEUM-BE `src/main/resources/static/web/img/` (logo.png, favicon.png, musicbox.png, musicnote.png)
 - 무드: 따뜻하고 조용한 아날로그 감성. 네온/그라디언트 과잉, 과한 애니메이션 지양
 - 임의의 hex 값 사용 금지 — 토큰에 없는 색이 필요하면 먼저 토큰을 추가하고 이유를 남긴다
@@ -147,7 +148,7 @@ CSS 변수를 못 쓰는 곳(메타데이터 `themeColor`, `next/og`)은 `src/li
 
 - 섹션은 `components/sections/`에 하나씩, `page.tsx`는 조립만
 - 기본은 Server Component. 인터랙션(스크롤 애니메이션, 흔들기 데모 등)이 필요한 최소 단위만 `"use client"`
-- 이미지는 `next/image`, 폰트는 `next/font`(로컬 Pretendard) — CLS 방지
+- 이미지는 `next/image`, 폰트는 `next/font` — CLS 방지
 - 애니메이션은 CSS/Tailwind 우선, `prefers-reduced-motion` 존중
 - 모바일 퍼스트 (주 유입이 모바일 공유 링크). 360px ~ 1440px 확인
 - 접근성: 의미 있는 heading 순서, 이미지 `alt`, 대비 4.5:1 이상, 키보드 포커스 표시

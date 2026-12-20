@@ -140,7 +140,7 @@ export function StoryNote({ card, status, onDrop }: NoteProps) {
     return (
       <figure
         key={card.cardId}
-        className={`${noteFrame} m-0 text-left motion-safe:animate-reveal`}
+        className={`${noteFrame} m-0 text-center motion-safe:animate-reveal`}
         style={{ ...box, padding: `${u(16)} ${u(18)}` }}
       >
         <figcaption className="font-semibold text-campaign/75" style={{ fontSize: u(13) }}>

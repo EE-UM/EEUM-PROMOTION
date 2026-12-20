@@ -27,9 +27,9 @@
   --color-vinyl: #191919;
   --color-vinyl-groove: #2a2a2a;
 
+  /* 19안 최종 시안 글꼴 (layout.tsx 의 next/font) */
   --font-sans:
-    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    sans-serif;
+    var(--font-noto-sans-kr), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
 
   /* 19안 최종: 점묘 레터링, 톤암, LP (시안 HTML 값 그대로) */
   --color-stitch: #a3343a;
