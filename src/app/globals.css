@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 /* 세로가 짧은 화면(360×640, iPhone SE 등): 재생 화면을 조금 촘촘하게 해 LP 자리를 남긴다 */
-@custom-variant short (@media (max-height: 700px));
 
 /*
  * 브랜드 토큰 — 컴포넌트에서는 이 토큰의 Tailwind 클래스만 쓴다 (hex 직접 사용은 훅이 막는다).

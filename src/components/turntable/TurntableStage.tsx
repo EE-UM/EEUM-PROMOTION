@@ -41,17 +41,16 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 }
 
 /**
- * 시안(19안 최종) 화면 크기 맞춤.
- *  --u : 위쪽(플레이어·쪽지) 1px. 화면 폭 기준 (390 → 1px, 최대 430 폭)
- *  --ub: 아래쪽(레터링·LP·톤암) 1px. 세로가 모자라면 줄이되, LP 라벨 맨 아래 32px 까지는 화면 밖으로
- *        내보내 덜 줄인다 (라벨 위 알약 버튼 자리(시안 y 762~812)는 남긴다)
+ * 시안(19안 최종, 390×844) 화면 크기 맞춤 — 시안 전체를 한 비율로 늘이고 줄인다.
+ *  --u: 시안 1px. 폭(최대 430)과 높이 중 더 빡빡한 쪽에 맞춰, 어떤 화면에서도 시안 구도가 그대로 들어간다.
+ *       세로가 짧으면 캔버스가 좁아지고, 양옆은 배경색과 화면 밖으로 이어지는 LP가 채운다.
+ *  --ub: 아래쪽(레터링·LP·톤암) 1px. 시안과 같게 --u 를 그대로 쓴다.
  */
 const SCALE: CSSProperties = {
-  ["--u" as string]: "calc(min(100vw, 430px) / 390)",
-  ["--ub" as string]:
-    "max(calc(var(--u) * 0.55), min(var(--u), calc((100dvh - 380 * var(--u)) / 430)))",
-  /** 아래쪽 영역의 top: 화면 아래에 붙이되 위쪽(380)과 겹치면 아래로 밀어 라벨 끝을 잘라낸다 */
-  ["--scene-top" as string]: "max(calc(380 * var(--u)), calc(100% - 462 * var(--ub)))",
+  ["--u" as string]: "min(calc(min(100vw, 430px) / 390), calc(100dvh / 844))",
+  ["--ub" as string]: "var(--u)",
+  /** 아래쪽 영역(시안 y 382~844)의 top */
+  ["--scene-top" as string]: "calc(382 * var(--u))",
 };
 
 /**
@@ -201,9 +200,9 @@ export function TurntableStage({
 
   return (
     <main
-      // 가로는 넘쳐도 보이게(데스크톱에서도 LP가 둥글게 이어지도록), 세로만 자른다
-      className="relative mx-auto h-dvh min-h-[540px] w-full max-w-[430px] overflow-x-visible overflow-y-clip"
-      style={SCALE}
+      // 시안 캔버스(390×844)를 가운데에 둔다. 가로는 넘쳐도 보이게(LP가 화면 끝까지 둥글게 이어지도록), 세로만 자른다
+      className="relative mx-auto h-dvh overflow-x-visible overflow-y-clip"
+      style={{ ...SCALE, width: u(390) }}
     >
       {/* 위쪽: 플레이어 + 쪽지. 쪽지는 시안처럼 절대 위치라 내용이 바뀌어도 다른 요소가 움직이지 않는다 */}
       <section
@@ -226,7 +225,7 @@ export function TurntableStage({
         <StoryNote card={current} status={status} onDrop={drop} />
       </section>
 
-      {/* 아래쪽: 시안 y 382~844 구간을 화면 아래에 붙인다 */}
+      {/* 아래쪽: 시안 y 382~844 구간. 화면이 시안보다 길면 LP가 아래로 더 보인다 */}
       <div
         className="absolute left-1/2 -translate-x-1/2"
         style={{
@@ -247,20 +246,21 @@ export function TurntableStage({
 
       {showFooter &&
         (footerOnLabel ? (
-          // 시안: LP 라벨 위 (중심 y 787). 화면이 짧으면 화면 아래 여백 안으로 끌어올린다
+          // 시안: LP 라벨 위 (top 762, 중심 y 787)
           <div
             className="absolute left-1/2 z-20 -translate-1/2"
             style={{
-              top: `min(calc(var(--scene-top) + 405 * var(--ub)), calc(100% - 25 * var(--u) - max(12px, env(safe-area-inset-bottom))))`,
+              top: u(787),
             }}
           >
             {footer}
           </div>
         ) : (
+          // 공유 버튼 등 시안에 없는 하단 영역: 캔버스가 좁아져도 글자가 줄바꿈되지 않게 화면 폭(최대 430)을 쓴다
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20"
+            className="pointer-events-none absolute bottom-0 left-1/2 z-20 w-[min(100vw,430px)] -translate-x-1/2"
             style={{
-              padding: `0 ${u(24)}`,
+              padding: "0 24px",
               paddingBottom: `max(calc(32 * var(--ub)), env(safe-area-inset-bottom))`,
             }}
           >

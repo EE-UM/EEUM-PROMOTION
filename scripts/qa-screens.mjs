@@ -7,6 +7,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 const widths = [
   { name: "390", viewport: { width: 390, height: 844 } },
   { name: "360", viewport: { width: 360, height: 640 } },
+  { name: "390s", viewport: { width: 390, height: 664 } }, // iPhone Safari 툴바 포함 실제 높이
 ];
 
 for (const { name, viewport } of widths) {
