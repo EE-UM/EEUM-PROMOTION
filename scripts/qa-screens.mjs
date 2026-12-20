@@ -20,7 +20,7 @@ for (const { name, viewport } of widths) {
   await page.screenshot({ path: `${outDir}/home-idle-${name}.png` });
 
   // 톤암에 포커스 후 Enter = 바늘 올리기 (키보드 접근성 경로)
-  await page.getByRole("button", { name: /바늘/ }).focus();
+  await page.getByRole("button", { name: /랜덤 사연 듣기/ }).focus();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${outDir}/home-playing-${name}.png` });

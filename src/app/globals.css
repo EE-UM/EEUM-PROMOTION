@@ -31,9 +31,43 @@
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     sans-serif;
 
-  --animate-spin-record: spin 3.2s linear infinite;
+  /* 19안 최종: 점묘 레터링, 톤암, LP (시안 HTML 값 그대로) */
+  --color-stitch: #a3343a;
+  --color-stitch-light: #ba4a4f;
+  --color-arm: #e9dfcc;
+  --color-arm-light: #fff8ec;
+  --color-pivot: #d9ccb4;
+  --color-lp: #0e0e0e;
+  --color-lp-groove: #1a1a1a;
+  --color-lp-ring: #0a0a0a;
+
+  --animate-spin-record: spin 9s linear infinite;
+  --animate-reveal: reveal 0.5s ease both;
+  --animate-pill: fade-in-plain 0.6s ease 0.2s both;
+  --animate-hint-pulse: hint-pulse 1.6s ease-out infinite;
   --animate-fade-in: fade-in 0.4s ease-out both;
 
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes fade-in-plain {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hint-pulse {
+    0% {
+      transform: scale(0.55);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
   @keyframes fade-in {
     from {
       opacity: 0;
@@ -50,6 +84,8 @@ html {
 body {
   background: var(--color-campaign);
   color: var(--color-cream);
+  letter-spacing: -0.02em;
+  word-break: keep-all;
   -webkit-font-smoothing: antialiased;
 }
 

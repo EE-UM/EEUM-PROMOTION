@@ -1,9 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
-import { NowPlaying, StoryNote } from "@/components/player/NowPlaying";
-import { PLAY_ANGLE, REST_ANGLE, TurntableScene } from "@/components/turntable/TurntableScene";
+import { NowPlaying, StoryNote, u } from "@/components/player/NowPlaying";
+import {
+  DROP_THRESHOLD,
+  PLAY_ANGLE,
+  REST_ANGLE,
+  TurntableScene,
+} from "@/components/turntable/TurntableScene";
 import { campaignCopy } from "@/content/campaign";
 import { track } from "@/lib/analytics";
 import type { CampaignCard } from "@/lib/types";
@@ -15,7 +27,7 @@ type Props = {
   card?: CampaignCard;
   /** 하단 CTA 영역 (홈: LP 만들기 버튼, 카드: 공유 버튼들) */
   footer: ReactNode;
-  /** true 면 사연을 한 번 들은 뒤(또는 카드가 없을 때)부터 footer 를 보여준다 — 시안(19안) 홈 */
+  /** true 면 사연을 들은 뒤(또는 카드가 없을 때)부터 footer 를 보여준다 — 시안 홈 */
   footerAfterPlay?: boolean;
 };
 
@@ -27,10 +39,24 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 }
 
 /**
+ * 시안(19안 최종) 화면 크기 맞춤.
+ *  --u : 위쪽(플레이어·쪽지) 1px. 화면 폭 기준 (390 → 1px, 최대 430 폭)
+ *  --ub: 아래쪽(레터링·LP·톤암) 1px. 세로가 모자라면 위쪽(380px)을 뺀 나머지에 맞춰 더 줄인다
+ */
+const SCALE: CSSProperties = {
+  ["--u" as string]: "calc(min(100vw, 430px) / 390)",
+  ["--ub" as string]:
+    "max(calc(var(--u) * 0.55), min(var(--u), calc((100dvh - 380 * var(--u)) / 462)))",
+};
+
+/**
  * 턴테이블 화면. 바늘을 LP에 올리면 사연(카드)을 보여주고 미리듣기를 자동 재생한다.
  *
  * iOS Safari 는 사용자 제스처 안에서 동기로 play() 해야 소리가 난다. 그래서 랜덤 카드는 미리 받아 두고(queued),
  * 바늘을 올리는 순간 src 를 바꿔 바로 재생한다.
+ *
+ * 동작(시안): 일시정지 상태에서 바늘을 올리면 이어 듣기, 바늘을 들었다 다시 올리면 새 사연,
+ * 미리듣기가 끝나면 바늘이 제자리로 돌아간다.
  */
 export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = false }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -39,7 +65,7 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
   const [history, setHistory] = useState<CampaignCard[]>([]);
   const [status, setStatus] = useState<Status>("idle");
   const [armAngle, setArmAngle] = useState(fixedCard ? PLAY_ANGLE : REST_ANGLE);
-  // 공유 카드는 바늘이 올라간 상태로 시작한다 (자동재생은 브라우저가 막으므로 재생 버튼으로 시작)
+  // 공유 카드는 바늘이 올라간(일시정지) 상태로 시작한다 — 자동재생은 브라우저가 막는다
   const [armDown, setArmDown] = useState(Boolean(fixedCard));
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState({ current: 0, duration: 0 });
@@ -61,12 +87,24 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
     void prefetch();
   }, [prefetch]);
 
-  const playCard = (card: CampaignCard) => {
+  const putArmDown = () => {
+    setArmDown(true);
+    setArmAngle(PLAY_ANGLE);
+  };
+
+  const putArmUp = () => {
+    setArmDown(false);
+    setArmAngle(REST_ANGLE);
+  };
+
+  const playCard = (card: CampaignCard, { restart = false } = {}) => {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.src !== card.previewMusicUrl) {
       audio.src = card.previewMusicUrl;
       setTime({ current: 0, duration: 0 });
+    } else if (restart) {
+      audio.currentTime = 0;
     }
     audio.play().catch(() => setPlaying(false));
   };
@@ -78,21 +116,18 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
     if (!seen.current.includes(card.cardId))
       seen.current = [...seen.current.slice(-49), card.cardId];
     setCurrent(card);
-    playCard(card);
+    putArmDown();
+    playCard(card, { restart: true });
   };
 
-  /**
-   * 바늘 내리기. 홈에서 바늘로 올리면(fresh) 매번 새 랜덤 사연 — 시안: 바늘을 들었다 다시 올리면 다른 사연.
-   * 재생 버튼으로 내리면 듣던 사연을 이어서 듣는다.
-   */
-  const dropNeedle = async ({ fresh }: { fresh: boolean }) => {
-    setArmDown(true);
-    setArmAngle(PLAY_ANGLE);
-
-    if (current && (fixedCard || !fresh)) {
-      playCard(current);
-      return;
+  /** 새 랜덤 사연 (공유 카드면 처음부터 다시) */
+  const playNew = async () => {
+    if (fixedCard) {
+      const wasDown = armDown;
+      putArmDown();
+      return playCard(fixedCard, { restart: !wasDown });
     }
+    putArmDown();
     let card = queued;
     if (!card) {
       try {
@@ -102,11 +137,10 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
       }
     }
     if (!card) {
-      // 더 들려줄 새 사연이 없으면 듣던 사연을 다시 튼다
-      if (current) return playCard(current);
+      // 새로 들려줄 사연이 없으면 듣던 사연을 처음부터
+      if (current) return playCard(current, { restart: true });
       setStatus((s) => (s === "error" ? s : "empty"));
-      setArmDown(false);
-      setArmAngle(REST_ANGLE);
+      putArmUp();
       return;
     }
     setQueued(null);
@@ -115,71 +149,77 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
     void prefetch();
   };
 
-  const liftNeedle = () => {
+  /** 시안 drop(): 바늘이 내려간 채 일시정지면 이어 듣기, 아니면 새 사연 */
+  const drop = () => {
+    if (armDown && current) {
+      putArmDown();
+      return playCard(current);
+    }
+    void playNew();
+  };
+
+  const lift = () => {
     audioRef.current?.pause();
-    setArmDown(false);
-    setArmAngle(REST_ANGLE);
+    putArmUp();
   };
 
   const onArmRelease = (angle: number, moved: boolean) => {
-    const shouldDrop = moved ? angle > (REST_ANGLE + PLAY_ANGLE) / 2 : !armDown;
-    if (shouldDrop) void dropNeedle({ fresh: true });
-    else liftNeedle();
+    const toDown = moved ? angle > DROP_THRESHOLD : !armDown;
+    if (!toDown) return lift();
+    if (armDown && playing) return setArmAngle(PLAY_ANGLE); // 재생 중 살짝 끌었다 놓으면 제자리
+    drop();
   };
 
   const togglePlay = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!armDown) return void dropNeedle({ fresh: !current });
-    if (audio.paused) {
-      if (current) playCard(current);
-    } else audio.pause();
-  };
-
-  const next = () => {
-    if (!current || !armDown) return void dropNeedle({ fresh: true });
-    if (!queued) return void prefetch();
-    showCard(queued, { remember: true });
-    track({ name: "random_next", params: { card_id: queued.cardId } });
-    setQueued(null);
-    void prefetch();
+    if (playing) audioRef.current?.pause();
+    else drop();
   };
 
   const prev = () => {
     const last = history.at(-1);
-    if (!last) return;
-    setHistory((h) => h.slice(0, -1));
-    if (current) setQueued(current);
-    setArmDown(true);
-    setArmAngle(PLAY_ANGLE);
-    showCard(last, { remember: false });
+    if (last && time.current < 3) {
+      setHistory((h) => h.slice(0, -1));
+      if (current) setQueued(current);
+      showCard(last, { remember: false });
+    } else if (current) {
+      putArmDown();
+      playCard(current, { restart: true });
+    } else drop();
   };
 
   const showFooter = !footerAfterPlay || current !== null || status !== "idle";
 
   return (
-    <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden">
-      {/* 위쪽(플레이어 + 쪽지)은 바늘 전후 높이가 같다 → LP가 움직이지 않고 내용만 페이드로 바뀐다 */}
-      <section className="relative z-10 px-6 pt-14 short:pt-6" aria-live="polite">
+    <main
+      className="relative mx-auto h-dvh min-h-[540px] w-full max-w-[430px] overflow-hidden"
+      style={SCALE}
+    >
+      {/* 위쪽: 플레이어 + 쪽지. 쪽지는 시안처럼 절대 위치라 내용이 바뀌어도 다른 요소가 움직이지 않는다 */}
+      <section
+        className="relative z-10"
+        style={{ padding: `${u(44)} ${u(24)} 0`, height: u(380) }}
+        aria-live="polite"
+      >
         <NowPlaying
           card={current}
           playing={playing}
           currentTime={time.current}
           duration={time.duration}
           onTogglePlay={togglePlay}
-          onPrev={fixedCard || history.length === 0 ? undefined : prev}
-          onNext={fixedCard ? undefined : next}
+          onPrev={fixedCard ? undefined : prev}
+          onNext={fixedCard ? undefined : () => void playNew()}
           onSeek={(t) => {
             if (audioRef.current) audioRef.current.currentTime = t;
           }}
         />
-        <div className="mt-5 short:mt-3">
-          <StoryNote card={current} status={status} />
-        </div>
+        <StoryNote card={current} status={status} onDrop={drop} />
       </section>
 
-      {/* 하단 LP: 최대 시안 비율(390:470)까지 커지고, 작은 화면에서는 줄어든다 */}
-      <div className="relative mt-auto max-h-[calc(min(100vw,430px)*470/390)] min-h-[240px] w-full flex-1">
+      {/* 아래쪽: 시안 y 382~844 구간을 화면 아래에 붙인다 */}
+      <div
+        className="absolute bottom-0 left-1/2 -translate-x-1/2"
+        style={{ width: "calc(390 * var(--ub))", height: "calc(462 * var(--ub))" }}
+      >
         <TurntableScene
           armAngle={armAngle}
           armDown={armDown}
@@ -191,7 +231,13 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
       </div>
 
       {showFooter && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[430px] px-6 pb-[max(28px,env(safe-area-inset-bottom))] motion-safe:animate-fade-in">
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20"
+          style={{
+            padding: `0 ${u(24)}`,
+            paddingBottom: `max(calc(32 * var(--ub)), env(safe-area-inset-bottom))`,
+          }}
+        >
           <div className="pointer-events-auto">{footer}</div>
         </div>
       )}
@@ -202,7 +248,10 @@ export function TurntableStage({ card: fixedCard, footer, footerAfterPlay = fals
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          putArmUp(); // 시안: 다 들으면 바늘이 제자리로
+        }}
         onLoadedMetadata={(e) => {
           const duration = e.currentTarget.duration || 0; // updater 는 이벤트 이후 실행되어 currentTarget 이 null
           setTime((t) => ({ ...t, duration }));
