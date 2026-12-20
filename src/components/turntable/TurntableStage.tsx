@@ -41,16 +41,18 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 }
 
 /**
- * 시안(19안 최종, 390×844) 화면 크기 맞춤 — 시안 전체를 한 비율로 늘이고 줄인다.
- *  --u: 시안 1px. 폭(최대 430)과 높이 중 더 빡빡한 쪽에 맞춰, 어떤 화면에서도 시안 구도가 그대로 들어간다.
- *       세로가 짧으면 캔버스가 좁아지고, 양옆은 배경색과 화면 밖으로 이어지는 LP가 채운다.
- *  --ub: 아래쪽(레터링·LP·톤암) 1px. 시안과 같게 --u 를 그대로 쓴다.
+ * 시안(19안 최종, 390×844) 화면 크기 맞춤 — 화면 폭에 꽉 차게(390 → 1px, 최대 430) 그린다.
+ *  --u    : 시안 1px. 기본은 폭 기준. 세로가 아주 짧을 때만(시안 724px 미만) 높이에 맞춰 줄인다.
+ *  --ub   : 아래쪽(레터링·LP·톤암) 1px. --u 와 같다.
+ *  --shift: 세로가 시안(844)보다 짧으면 캔버스를 위로 올려 LP·CTA 가 있는 아래쪽을 화면 바닥에 맞춘다.
+ *           위쪽 제목·부제(시안 y 0~120)까지만 화면 밖으로 나가고, 진행 바·컨트롤부터는 항상 보인다.
  */
 const SCALE: CSSProperties = {
-  ["--u" as string]: "min(calc(min(100vw, 430px) / 390), calc(100dvh / 844))",
+  ["--u" as string]: "min(calc(min(100vw, 430px) / 390), calc(100dvh / 724))",
   ["--ub" as string]: "var(--u)",
+  ["--shift" as string]: "max(calc(-120 * var(--u)), min(0px, calc(100dvh - 844 * var(--u))))",
   /** 아래쪽 영역(시안 y 382~844)의 top */
-  ["--scene-top" as string]: "calc(382 * var(--u))",
+  ["--scene-top" as string]: "calc(382 * var(--u) + var(--shift))",
 };
 
 /**
@@ -204,10 +206,16 @@ export function TurntableStage({
       className="relative mx-auto h-dvh overflow-x-visible overflow-y-clip"
       style={{ ...SCALE, width: u(390) }}
     >
+      {/* 세로가 짧아 캔버스가 위로 올라갈 때 잘린 글자 끝이 비치지 않게 화면 맨 위를 배경색으로 흐린다 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-linear-to-b from-campaign to-transparent"
+        style={{ height: u(16) }}
+      />
       {/* 위쪽: 플레이어 + 쪽지. 쪽지는 시안처럼 절대 위치라 내용이 바뀌어도 다른 요소가 움직이지 않는다 */}
       <section
         className="relative z-10"
-        style={{ padding: `${u(44)} ${u(24)} 0`, height: u(380) }}
+        style={{ padding: `${u(44)} ${u(24)} 0`, height: u(380), top: "var(--shift)" }}
         aria-live="polite"
       >
         <NowPlaying
@@ -250,7 +258,7 @@ export function TurntableStage({
           <div
             className="absolute left-1/2 z-20 -translate-1/2"
             style={{
-              top: u(787),
+              top: `calc(${u(787)} + var(--shift))`,
             }}
           >
             {footer}
