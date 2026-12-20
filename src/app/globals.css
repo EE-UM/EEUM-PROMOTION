@@ -86,7 +86,6 @@ body {
   color: var(--color-cream);
   letter-spacing: -0.02em;
   word-break: keep-all;
-  -webkit-font-smoothing: antialiased;
 }
 
 /* base 레이어에 둬야 유틸리티(outline-none 등)가 덮어쓸 수 있다 */

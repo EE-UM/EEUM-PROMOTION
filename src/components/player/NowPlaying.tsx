@@ -45,11 +45,11 @@ export function NowPlaying({
     <div className="flex flex-col items-center text-center">
       <h1
         className="w-full truncate font-bold"
-        style={{ fontSize: u(21), lineHeight: u(29), marginTop: u(13), maxWidth: u(330) }}
+        style={{ fontSize: u(21), lineHeight: u(30), marginTop: u(12), maxWidth: u(330) }}
       >
         {card ? card.songName : copy.heading}
       </h1>
-      <p className="w-full truncate text-cream/75" style={{ fontSize: u(14), marginTop: u(4) }}>
+      <p className="w-full truncate text-cream/75" style={{ fontSize: u(14), lineHeight: u(20), marginTop: u(4) }}>
         {card ? card.artistName : copy.subheading}
       </p>
 
@@ -73,7 +73,7 @@ export function NowPlaying({
         />
         <div
           className="flex justify-between font-medium text-cream/70 tabular-nums"
-          style={{ marginTop: u(8), fontSize: u(12) }}
+          style={{ marginTop: u(8), fontSize: u(12), lineHeight: u(17) }}
         >
           <span>{formatTime(elapsed)}</span>
           <span>
