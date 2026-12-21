@@ -247,21 +247,20 @@ export function StoryArt({
             “{card.message}”
           </div>
         </div>
-        {/* 서비스 홍보: Spotify 카드처럼 하단에 로고 + 서비스명을 크게 */}
-        <div style={{ display: "flex", alignItems: "center", marginTop: 40 }}>
+        {/* 서비스 표기: Spotify 카드처럼 작은 로고 + 워드마크를 왼쪽 아래에 조용히 */}
+        <div style={{ display: "flex", alignItems: "center", marginTop: 44 }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori 는 img 만 지원 */}
-          <img src={mark} width={79} height={56} alt="" />
-          <div style={{ display: "flex", marginLeft: 18, fontSize: 56, fontWeight: 700 }}>이음</div>
+          <img src={mark} width={45} height={32} alt="" />
           <div
             style={{
               display: "flex",
-              marginLeft: "auto",
-              fontSize: 26,
-              fontWeight: 600,
-              opacity: 0.7,
+              marginLeft: 12,
+              fontSize: 34,
+              fontWeight: 700,
+              letterSpacing: -0.5,
             }}
           >
-            이야기에 음악으로 답하다
+            이음
           </div>
         </div>
       </div>
