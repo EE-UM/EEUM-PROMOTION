@@ -26,6 +26,12 @@ export async function loadOgFonts() {
   ];
 }
 
+/** 이음 로고 마크 (앱 아이콘에서 추출, 캠페인 색 · 투명 배경, 784×556) */
+export async function loadBrandMark() {
+  const png = await readFile(join(process.cwd(), "assets/brand/eeum-mark.png"));
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
 /** Apple 아트워크 URL 의 크기 부분(300x300bb)을 바꿔 고해상도로 받는다 */
 const artworkAt = (url: string, px: number) => url.replace(/\/\d+x\d+bb\./, `/${px}x${px}bb.`);
 
@@ -168,8 +174,16 @@ export const isStoryBg = (v: string | null): v is StoryBg => v !== null && v in 
  * 1080×1920: 인스타 스토리 — 배경색 위에 크림색 카드(앨범 아트·한 줄·곡 정보) 한 장.
  * 웹은 Instagram 스티커 공유를 못 해서 카드가 배경 이미지째 들어간다.
  */
-export function StoryArt({ card, bg = "red" }: { card: CampaignCard; bg?: StoryBg }) {
-  const message = card.message;
+export function StoryArt({
+  card,
+  mark,
+  bg = "red",
+}: {
+  card: CampaignCard;
+  /** loadBrandMark() 결과 */
+  mark: string;
+  bg?: StoryBg;
+}) {
   return (
     <div
       style={{
@@ -202,39 +216,52 @@ export function StoryArt({ card, bg = "red" }: { card: CampaignCard; bg?: StoryB
           alt=""
           style={{ borderRadius: 14, objectFit: "cover" }}
         />
-        <div style={{ display: "flex", marginTop: 40, fontSize: 30, fontWeight: 600, opacity: 0.62 }}>
-          2026년, 이 노래는
+        <div style={{ display: "flex", marginTop: 36, fontSize: 54, fontWeight: 700 }}>
+          {card.songName}
+        </div>
+        <div style={{ display: "flex", marginTop: 4, fontSize: 36, fontWeight: 600, opacity: 0.7 }}>
+          {card.artistName}
         </div>
         <div
           style={{
             display: "flex",
-            marginTop: 12,
-            fontSize: 42,
-            fontWeight: 700,
-            lineHeight: "60px",
-            wordBreak: "keep-all",
-          }}
-        >
-          “{message}”
-        </div>
-        <div
-          style={{
-            display: "flex",
-            marginTop: 32,
-            paddingTop: 28,
+            flexDirection: "column",
+            marginTop: 28,
+            paddingTop: 26,
             borderTop: `3px dashed ${palette.creamMuted}`,
-            alignItems: "flex-end",
-            justifyContent: "space-between",
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", maxWidth: 560 }}>
-            <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>{card.songName}</div>
-            <div style={{ display: "flex", marginTop: 6, fontSize: 32, fontWeight: 600, opacity: 0.7 }}>
-              {card.artistName}
-            </div>
+          <div style={{ display: "flex", fontSize: 28, fontWeight: 600, opacity: 0.62 }}>
+            2026년, 이 노래는
           </div>
-          <div style={{ display: "flex", fontSize: 28, fontWeight: 700, opacity: 0.8 }}>
-            올해의 LP · 이음
+          <div
+            style={{
+              display: "flex",
+              marginTop: 10,
+              fontSize: 38,
+              fontWeight: 700,
+              lineHeight: "54px",
+              wordBreak: "keep-all",
+            }}
+          >
+            “{card.message}”
+          </div>
+        </div>
+        {/* 서비스 홍보: Spotify 카드처럼 하단에 로고 + 서비스명을 크게 */}
+        <div style={{ display: "flex", alignItems: "center", marginTop: 40 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori 는 img 만 지원 */}
+          <img src={mark} width={79} height={56} alt="" />
+          <div style={{ display: "flex", marginLeft: 18, fontSize: 56, fontWeight: 700 }}>이음</div>
+          <div
+            style={{
+              display: "flex",
+              marginLeft: "auto",
+              fontSize: 26,
+              fontWeight: 600,
+              opacity: 0.7,
+            }}
+          >
+            이야기에 음악으로 답하다
           </div>
         </div>
       </div>
