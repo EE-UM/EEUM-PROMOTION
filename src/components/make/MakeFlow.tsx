@@ -119,9 +119,11 @@ function PickStep({
   onNext: () => void;
 }) {
   const [term, setTerm] = useState("");
+  // 검색은 엔터(검색 버튼)를 눌렀을 때만 — 타이핑마다 부르면 이음 검색 요청 수 제한(429)에 걸린다
+  const [submitted, setSubmitted] = useState("");
   const [chip, setChip] = useState<PickListKey>(visiblePickLists[0].key);
   const [failed, setFailed] = useState<string | null>(null);
-  const query = term.trim();
+  const query = submitted;
   const key = query ? `q:${query}` : `pick:${chip}`;
   const cached = results[key];
   const list: ListState = cached
@@ -137,18 +139,15 @@ function PickStep({
     const url = query
       ? `/api/music/search?term=${encodeURIComponent(query)}`
       : `/api/music/picks?list=${chip}`;
-    const timer = setTimeout(
-      async () => {
-        try {
-          const res = await fetch(url, { signal: ctrl.signal });
-          if (!res.ok) throw new Error(String(res.status));
-          onResult(key, await res.json());
-        } catch {
-          if (!ctrl.signal.aborted) setFailed(key);
-        }
-      },
-      query ? 300 : 0,
-    );
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(String(res.status));
+        onResult(key, await res.json());
+      } catch {
+        if (!ctrl.signal.aborted) setFailed(key);
+      }
+    }, 0);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
@@ -162,7 +161,14 @@ function PickStep({
         <h1 className="font-bold" style={{ fontSize: u(22), lineHeight: u(31) }}>
           {copy.pickHeading}
         </h1>
-        <label
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSubmitted(term.trim());
+            // 모바일 키보드를 내려 결과가 보이게
+            (document.activeElement as HTMLElement | null)?.blur();
+          }}
           className="flex items-center rounded-[14px] border border-cream/16 bg-cream/10 text-cream/55 focus-within:border-cream/40"
           style={{ marginTop: u(18), height: u(50), gap: u(10), padding: `0 ${u(14)}` }}
         >
@@ -181,14 +187,18 @@ function PickStep({
           <input
             type="search"
             value={term}
-            onChange={(e) => setTerm(e.target.value)}
+            onChange={(e) => {
+              setTerm(e.target.value);
+              // 다 지우면 칩 목록으로 돌아간다
+              if (!e.target.value.trim()) setSubmitted("");
+            }}
             placeholder={copy.searchPlaceholder}
             aria-label={copy.searchPlaceholder}
             enterKeyHint="search"
             className="min-w-0 flex-1 bg-transparent text-cream placeholder:text-cream/55 focus:outline-none"
             style={{ fontSize: `max(16px, ${u(15)})` }}
           />
-        </label>
+        </form>
 
         <div
           className="flex overflow-x-auto"
@@ -205,6 +215,7 @@ function PickStep({
                 aria-selected={active}
                 onClick={() => {
                   setTerm("");
+                  setSubmitted("");
                   setChip(l.key);
                 }}
                 className={`flex shrink-0 items-center rounded-full font-semibold whitespace-nowrap ${active ? "bg-cream text-campaign" : "bg-cream/10 text-cream/85"}`}
