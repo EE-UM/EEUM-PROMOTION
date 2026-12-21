@@ -138,7 +138,7 @@ export function LpDone({ card }: { card: CampaignCard }) {
             className={`absolute z-4 m-0 rounded-[3px] bg-cream text-campaign motion-safe:animate-in-right ${shadow}`}
             style={{
               left: u(93),
-              top: u(260),
+              top: u(card.message.length > 50 ? 236 : 260), // 긴 한 줄은 조금 올려 버튼과 띄운다
               width: u(250), // 시안: 내용 폭 214 + 좌우 여백 18×2 (content-box)
               padding: `${u(16)} ${u(18)} ${u(18)}`,
               rotate: "5deg",
@@ -149,7 +149,12 @@ export function LpDone({ card }: { card: CampaignCard }) {
             </figcaption>
             <blockquote
               className="font-semibold"
-              style={{ fontSize: u(15), lineHeight: u(23), marginTop: u(7) }}
+              // 50자를 넘는 긴 한 줄(최대 70자)은 글자를 줄여 4줄 안에 — 짧은 화면에서 아래 버튼에 가리지 않게
+              style={
+                card.message.length > 50
+                  ? { fontSize: u(13.5), lineHeight: u(20), marginTop: u(7) }
+                  : { fontSize: u(15), lineHeight: u(23), marginTop: u(7) }
+              }
             >
               “{card.message}”
             </blockquote>

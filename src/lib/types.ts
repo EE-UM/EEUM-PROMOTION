@@ -13,5 +13,5 @@ export type CampaignCard = Song & {
   message: string;
 };
 
-/** 한 줄 최대 글자 수. 시안은 60자지만 EEUM-BE(campaign_card.message varchar(50))가 50자라 맞춘다 */
-export const MESSAGE_MAX_LENGTH = 50;
+/** 한 줄 최대 글자 수. EEUM-BE campaign_card.message varchar(70) 과 같게 유지 */
+export const MESSAGE_MAX_LENGTH = 70;
