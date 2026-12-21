@@ -31,20 +31,21 @@ type Props = {
   footer: ReactNode;
   /** CTA 의 시안 y (홈 762, 친구 738) */
   footerTop: number;
+  /** footer 높이(시안 px). 아래가 잘려도 화면 안에 남게 올리는 데 쓴다 */
+  footerHeight?: number;
 };
 
 /**
  * 화면별 시안 캔버스.
- *  origin: 시안 위쪽에서 잘라낼 높이 (3-4 시안의 가짜 브라우저 주소창 자리)
- *  height: 실제로 그릴 캔버스 높이 (844 - origin)
- *  crop:   세로가 짧을 때 위로 잘라낼 수 있는 높이 (제목·부제 영역)
+ *  origin: 시안 위쪽에서 잘라낼 높이. 시안 위 44 는 iOS 상태 표시줄 자리인데 실제 브라우저엔 주소창이 따로 있어
+ *          32 만 잘라 제목 위 여백을 조금 남긴다. 3-4 는 가짜 주소창(96)까지 있어 80 을 자른다 → 제목이 같은 높이.
+ *  height: 그릴 캔버스 높이 (844 - origin)
+ *  trim:   세로가 짧을 때 아래(LP 라벨 끝)에서 잘라낼 수 있는 높이. 그만큼 덜 줄여 화면 폭을 더 채운다
  *  padTop: 플레이어 영역 위 여백 (시안 값)
  */
 const LAYOUT = {
-  home: { origin: 0, height: 844, crop: 0, padTop: 44 },
-  // 3-4 시안은 가짜 주소창(96) 아래에서 시작한다. 실제 브라우저엔 주소창이 따로 있으니 홈의 상태 표시줄(44)만큼만
-  // 남기고 48 을 올린다 → 제목이 홈과 같은 y(57)에 오고, 세로가 짧으면 홈처럼 아래쪽을 바닥에 맞춘다
-  friend: { origin: 48, height: 796, crop: 0, padTop: 92 },
+  home: { origin: 32, height: 812, trim: 60, padTop: 44 },
+  friend: { origin: 80, height: 764, trim: 60, padTop: 92 },
 } as const;
 
 async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
@@ -56,16 +57,16 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 
 /**
  * 시안(390 폭) 화면 크기 맞춤 — 화면 폭에 꽉 차게(390 → 1px, 최대 430) 그린다.
- *  --u   : 시안 1px. 기본은 폭 기준. 세로가 아주 짧을 때만(height - crop 미만) 높이에 맞춰 줄인다.
+ *  --u   : 시안 1px. 폭 기준이되, 세로가 (height - trim) 보다 짧으면 높이에 맞춰 줄인다.
+ *          → 제목부터 LP 윗부분까지는 항상 보이고, 아래 LP 라벨 끝만 최대 trim 만큼 잘린다.
  *  --ub  : 아래쪽(레터링·LP·톤암) 1px. --u 와 같다.
- *  --top : 시안 y → 화면 y 보정. 세로가 캔버스보다 짧으면 위로 올려 LP·CTA 가 있는 아래쪽을 화면 바닥에
- *          맞춘다 (제목·부제까지만 화면 밖으로). 가짜 주소창(origin)만큼도 올린다.
+ *  --top : 시안 y → 화면 y 보정 (위에서 origin 만큼 올린다). 화면이 더 길면 아래로 LP 가 더 보인다.
  */
-function scaleVars({ origin, height, crop }: (typeof LAYOUT)[keyof typeof LAYOUT]): CSSProperties {
+function scaleVars({ origin, height, trim }: (typeof LAYOUT)[keyof typeof LAYOUT]): CSSProperties {
   return {
-    ["--u" as string]: `min(calc(min(100vw, 430px) / 390), calc(100dvh / ${height - crop}))`,
+    ["--u" as string]: `min(calc(min(100vw, 430px) / 390), calc(100dvh / ${height - trim}))`,
     ["--ub" as string]: "var(--u)",
-    ["--top" as string]: `calc(max(calc(-${crop} * var(--u)), min(0px, calc(100dvh - ${height} * var(--u)))) - ${origin} * var(--u))`,
+    ["--top" as string]: `calc(-${origin} * var(--u))`,
     /** 아래쪽 영역(시안 y 382~844)의 top */
     ["--scene-top" as string]: "calc(382 * var(--u) + var(--top))",
   };
@@ -83,7 +84,7 @@ const designTop = (y: number) => `calc(${u(y)} + var(--top))`;
  * 동작(시안): 일시정지 상태에서 바늘을 올리면 이어 듣기, 바늘을 들었다 다시 올리면 새 사연,
  * 미리듣기가 끝나면 바늘이 제자리로 돌아간다.
  */
-export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
+export function TurntableStage({ card: fixedCard, footer, footerTop, footerHeight = 50 }: Props) {
   const variant = fixedCard ? "friend" : "home";
   const layout = LAYOUT[variant];
   const text = fixedCard ? campaignCopy.friend : campaignCopy.home;
@@ -315,7 +316,11 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
         // 시안: LP 라벨 위 (홈 top 762 / 친구 top 738)
         <div
           className="absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
-          style={{ top: designTop(footerTop), gap: u(6) }}
+          style={{
+            // 시안 위치. 아래가 잘리는 화면에서는 바닥에서 14 만큼 띄워 화면 안에 둔다
+            top: `min(${designTop(footerTop)}, calc(100dvh - ${u(footerHeight + 14)}))`,
+            gap: u(6),
+          }}
         >
           {footer}
         </div>

@@ -40,6 +40,11 @@ async function CardView({ params }: Props) {
   if (!card) notFound();
 
   return (
-    <TurntableStage card={card} footerTop={738} footer={<FriendCtas cardId={card.cardId} />} />
+    <TurntableStage
+      card={card}
+      footerTop={738}
+      footerHeight={92}
+      footer={<FriendCtas cardId={card.cardId} />}
+    />
   );
 }
