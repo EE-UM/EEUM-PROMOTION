@@ -155,35 +155,88 @@ export function SquareArt({ card }: { card: CampaignCard }) {
   );
 }
 
-/** 1080×1920: 인스타 스토리 — 위 제목, 가운데 콜라주, 아래 곡 정보 */
-export function StoryArt({ card }: { card: CampaignCard }) {
+/** 인스타 스토리 배경색 (레퍼런스처럼 3가지 중 고른다) — 모두 기존 토큰 */
+export const STORY_BGS = {
+  red: palette.campaign,
+  brown: palette.spindle,
+  black: palette.vinyl,
+} as const;
+export type StoryBg = keyof typeof STORY_BGS;
+export const isStoryBg = (v: string | null): v is StoryBg => v !== null && v in STORY_BGS;
+
+/**
+ * 1080×1920: 인스타 스토리 — 배경색 위에 크림색 카드(앨범 아트·한 줄·곡 정보) 한 장.
+ * 웹은 Instagram 스티커 공유를 못 해서 카드가 배경 이미지째 들어간다.
+ */
+export function StoryArt({ card, bg = "red" }: { card: CampaignCard; bg?: StoryBg }) {
+  const message = card.message;
   return (
     <div
       style={{
         width: "100%",
         height: "100%",
         display: "flex",
-        flexDirection: "column",
         alignItems: "center",
-        backgroundImage: `radial-gradient(circle at 30% 20%, ${palette.campaignLight} 0%, ${palette.campaign} 55%, ${palette.campaignDeep} 100%)`,
+        justifyContent: "center",
+        background: STORY_BGS[bg],
         fontFamily: "Pretendard",
-        color: palette.cream,
       }}
     >
-      <div style={{ display: "flex", marginTop: 250, fontSize: 40, fontWeight: 600, opacity: 0.8 }}>
-        올해의 LP · 이음
-      </div>
-      <div style={{ display: "flex", marginTop: 24, fontSize: 68, fontWeight: 700 }}>
-        2026년, 이 노래는
-      </div>
-      <div style={{ display: "flex", marginTop: 90 }}>
-        <CollageArt card={card} scale={1080 / 250} maxChars={50} withBg={false} />
-      </div>
-      <div style={{ display: "flex", marginTop: 90, fontSize: 56, fontWeight: 700 }}>
-        {card.songName}
-      </div>
-      <div style={{ display: "flex", marginTop: 16, fontSize: 40, fontWeight: 600, opacity: 0.75 }}>
-        {card.artistName}
+      <div
+        style={{
+          width: 840,
+          display: "flex",
+          flexDirection: "column",
+          padding: 44,
+          borderRadius: 28,
+          background: palette.polaroid,
+          color: palette.campaign,
+          boxShadow: "0 30px 60px rgba(0,0,0,0.35)",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori 는 img 만 지원 */}
+        <img
+          src={artworkAt(card.artworkUrl, 1000)}
+          width={752}
+          height={752}
+          alt=""
+          style={{ borderRadius: 14, objectFit: "cover" }}
+        />
+        <div style={{ display: "flex", marginTop: 40, fontSize: 30, fontWeight: 600, opacity: 0.62 }}>
+          2026년, 이 노래는
+        </div>
+        <div
+          style={{
+            display: "flex",
+            marginTop: 12,
+            fontSize: 42,
+            fontWeight: 700,
+            lineHeight: "60px",
+            wordBreak: "keep-all",
+          }}
+        >
+          “{message}”
+        </div>
+        <div
+          style={{
+            display: "flex",
+            marginTop: 32,
+            paddingTop: 28,
+            borderTop: `3px dashed ${palette.creamMuted}`,
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", maxWidth: 560 }}>
+            <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>{card.songName}</div>
+            <div style={{ display: "flex", marginTop: 6, fontSize: 32, fontWeight: 600, opacity: 0.7 }}>
+              {card.artistName}
+            </div>
+          </div>
+          <div style={{ display: "flex", fontSize: 28, fontWeight: 700, opacity: 0.8 }}>
+            올해의 LP · 이음
+          </div>
+        </div>
       </div>
     </div>
   );

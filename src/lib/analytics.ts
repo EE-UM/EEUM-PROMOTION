@@ -18,7 +18,10 @@ export type CampaignEvent =
   | { name: "friend_make_click"; params: { card_id: string } }
   | { name: "friend_reply_click"; params: { card_id: string } }
   | { name: "share_kakao"; params: { card_id: string } }
-  | { name: "share_story"; params: { card_id: string; method: "web_share" | "download" } }
+  | {
+      name: "share_story";
+      params: { card_id: string; method: "web_share" | "download" | "open_external"; bg: string };
+    }
   | { name: "copy_link"; params: { card_id: string } }
   | { name: "playlist_click"; params: { card_id: string } };
 

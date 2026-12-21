@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState, type CSSProperties } from "react";
 
 import { u } from "@/components/player/NowPlaying";
+import { StorySheetBody } from "@/components/share/StorySheet";
 import { KAKAO_SDK, useShare } from "@/components/share/useShare";
 import { StitchLettering, StitchSparkle } from "@/components/turntable/StitchArt";
 import { Asterisk, Chevron, CreamButton } from "@/components/ui/PrimaryButton";
@@ -28,18 +30,22 @@ const shadow = "shadow-[0_12px_24px_rgb(20_4_4/0.45)]";
 
 /** 2-4 LP 완성 + 3-1 공유 시트 */
 export function LpDone({ card }: { card: CampaignCard }) {
-  const [sheet, setSheet] = useState(false);
+  // ?share=story — 카카오톡 인앱에서 "Safari·Chrome에서 열기"로 넘어온 경우 스토리 시트를 바로 연다
+  const searchParams = useSearchParams();
+  const [sheet, setSheet] = useState<SheetMode | null>(
+    searchParams.get("share") === "story" ? "story" : null,
+  );
   const share = useShare(card);
 
   useEffect(() => {
     if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
 
   const openSheet = () => {
-    setSheet(true);
+    setSheet("share");
     track({ name: "share_sheet_open", params: { card_id: card.cardId } });
   };
 
@@ -54,7 +60,7 @@ export function LpDone({ card }: { card: CampaignCard }) {
       <main
         className="relative mx-auto h-dvh overflow-x-visible overflow-y-clip"
         style={{ ...SCALE, width: u(390) }}
-        inert={sheet}
+        inert={sheet !== null}
       >
         <Link
           href="/"
@@ -218,7 +224,15 @@ export function LpDone({ card }: { card: CampaignCard }) {
         </a>
       </main>
 
-      {sheet && <ShareSheet card={card} share={share} onClose={() => setSheet(false)} />}
+      {sheet && (
+        <ShareSheet
+          card={card}
+          share={share}
+          mode={sheet}
+          onMode={setSheet}
+          onClose={() => setSheet(null)}
+        />
+      )}
 
       <p
         role="status"
@@ -230,14 +244,20 @@ export function LpDone({ card }: { card: CampaignCard }) {
   );
 }
 
-/** 3-1 공유 시트 */
+type SheetMode = "share" | "story";
+
+/** 3-1 공유 시트 (+ 인스타 스토리 단계) */
 function ShareSheet({
   card,
   share,
+  mode,
+  onMode,
   onClose,
 }: {
   card: CampaignCard;
   share: ReturnType<typeof useShare>;
+  mode: SheetMode;
+  onMode: (mode: SheetMode) => void;
   onClose: () => void;
 }) {
   return (
@@ -262,81 +282,99 @@ function ShareSheet({
           style={{ width: u(40), height: u(4) }}
           aria-hidden
         />
-        <h2 id="share-title" className="font-bold" style={{ fontSize: u(19), marginTop: u(18) }}>
-          {copy.sheetTitle}
-        </h2>
-        <p className="text-campaign/70" style={{ fontSize: u(14), marginTop: u(4) }}>
-          {copy.sheetBody}
-        </p>
-
-        <div
-          className="flex items-center rounded-[14px] bg-campaign/6"
-          style={{ marginTop: u(18), gap: u(12), padding: u(12) }}
-        >
-          <MiniCollage card={card} />
-          <div className="min-w-0">
-            <p className="font-bold" style={{ fontSize: u(14) }}>
-              {copy.shareTitle}
-            </p>
-            <p className="truncate text-campaign/70" style={{ fontSize: u(12), marginTop: u(3) }}>
-              {card.songName} · “{card.message}”
-            </p>
-          </div>
-        </div>
-
-        <div className="flex justify-between" style={{ marginTop: u(22) }}>
-          <ShareTarget
-            label={copy.shareKakao}
-            onClick={share.shareKakao}
-            circle="bg-kakao"
-            autoFocus
-          >
-            <svg viewBox="0 0 24 24" style={{ width: u(26), height: u(26) }} aria-hidden>
-              <path
-                className="fill-kakao-ink"
-                d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 6l-1 3.6c-.1.3.2.5.5.4l4.2-2.8c.4 0 .7.1 1.1.1 5 0 9-3.1 9-7S17 4 12 4z"
-              />
-            </svg>
-          </ShareTarget>
-          <ShareTarget
-            label={copy.shareStory}
-            hint={copy.shareStoryHint}
-            onClick={() => void share.shareStory()}
-            circle="bg-campaign"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="stroke-cream"
-              strokeWidth="2"
-              strokeLinecap="round"
-              style={{ width: u(26), height: u(26) }}
-              aria-hidden
+        {mode === "story" ? (
+          <StorySheetBody
+            card={card}
+            cardUrl={share.cardUrl}
+            notify={share.notify}
+            onBack={() => onMode("share")}
+          />
+        ) : (
+          <>
+            <h2
+              id="share-title"
+              className="font-bold"
+              style={{ fontSize: u(19), marginTop: u(18) }}
             >
-              <circle cx="12" cy="12" r="8" strokeDasharray="4 2.4" />
-              <path d="M12 9v6M9 12h6" />
-            </svg>
-          </ShareTarget>
-          <ShareTarget
-            label={copy.copyLink}
-            onClick={() => void share.copyLink()}
-            circle="bg-campaign/10"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="stroke-campaign"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ width: u(24), height: u(24) }}
-              aria-hidden
+              {copy.sheetTitle}
+            </h2>
+            <p className="text-campaign/70" style={{ fontSize: u(14), marginTop: u(4) }}>
+              {copy.sheetBody}
+            </p>
+
+            <div
+              className="flex items-center rounded-[14px] bg-campaign/6"
+              style={{ marginTop: u(18), gap: u(12), padding: u(12) }}
             >
-              <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
-              <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-            </svg>
-          </ShareTarget>
-        </div>
+              <MiniCollage card={card} />
+              <div className="min-w-0">
+                <p className="font-bold" style={{ fontSize: u(14) }}>
+                  {copy.shareTitle}
+                </p>
+                <p
+                  className="truncate text-campaign/70"
+                  style={{ fontSize: u(12), marginTop: u(3) }}
+                >
+                  {card.songName} · “{card.message}”
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-between" style={{ marginTop: u(22) }}>
+              <ShareTarget
+                label={copy.shareKakao}
+                onClick={share.shareKakao}
+                circle="bg-kakao"
+                autoFocus
+              >
+                <svg viewBox="0 0 24 24" style={{ width: u(26), height: u(26) }} aria-hidden>
+                  <path
+                    className="fill-kakao-ink"
+                    d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 6l-1 3.6c-.1.3.2.5.5.4l4.2-2.8c.4 0 .7.1 1.1.1 5 0 9-3.1 9-7S17 4 12 4z"
+                  />
+                </svg>
+              </ShareTarget>
+              <ShareTarget
+                label={copy.shareStory}
+                hint={copy.shareStoryHint}
+                onClick={() => onMode("story")}
+                circle="bg-campaign"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="stroke-cream"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  style={{ width: u(26), height: u(26) }}
+                  aria-hidden
+                >
+                  <circle cx="12" cy="12" r="8" strokeDasharray="4 2.4" />
+                  <path d="M12 9v6M9 12h6" />
+                </svg>
+              </ShareTarget>
+              <ShareTarget
+                label={copy.copyLink}
+                onClick={() => void share.copyLink()}
+                circle="bg-campaign/10"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="stroke-campaign"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ width: u(24), height: u(24) }}
+                  aria-hidden
+                >
+                  <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+                  <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+                </svg>
+              </ShareTarget>
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

@@ -17,7 +17,7 @@ type KakaoSdk = {
 };
 const kakao = () => (window as unknown as { Kakao?: KakaoSdk }).Kakao;
 
-/** 3-1 공유 시트의 동작: 카카오톡(3-2 피드 템플릿) / 인스타 스토리 / 링크 복사 */
+/** 3-1 공유 시트의 동작: 카카오톡(3-2 피드 템플릿) / 링크 복사. 인스타 스토리는 StorySheet */
 export function useShare(card: CampaignCard) {
   const [toast, setToast] = useState<string | null>(null);
   const cardUrl = absoluteUrl(`/c/${card.cardId}`);
@@ -55,33 +55,5 @@ export function useShare(card: CampaignCard) {
     track({ name: "share_kakao", params });
   };
 
-  /**
-   * 웹에서 인스타 스토리로 바로 보내는 API 는 없다. 모바일은 이미지 파일을 공유 시트(Web Share)로 넘기고
-   * 사용자가 Instagram → 스토리를 고른다. 지원하지 않으면(데스크톱, 일부 인앱 브라우저) 이미지를 내려받는다.
-   */
-  const shareStory = async () => {
-    const res = await fetch(`/c/${card.cardId}/story`).catch(() => null);
-    if (!res?.ok) return notify(copy.storyFailed);
-    const blob = await res.blob();
-    const file = new File([blob], `eeum-lp-${card.cardId}.png`, { type: "image/png" });
-
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        track({ name: "share_story", params: { ...params, method: "web_share" } });
-      } catch {
-        // 사용자가 공유 시트를 닫음
-      }
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = file.name;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    track({ name: "share_story", params: { ...params, method: "download" } });
-    notify(copy.storySaved);
-  };
-
-  return { toast, copyLink, shareKakao, shareStory };
+  return { toast, notify, cardUrl, copyLink, shareKakao };
 }
