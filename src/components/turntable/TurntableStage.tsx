@@ -57,15 +57,16 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 /**
  * 시안(390 폭) 화면 크기 맞춤 — 화면 폭에 꽉 차게(390 → 1px, 최대 430) 그린다.
  *  --u   : 시안 1px. 기본은 폭 기준. 세로가 아주 짧을 때만(height - crop 미만) 높이에 맞춰 줄인다.
+ *          폭이 431px 이상(태블릿·데스크톱)이면 --crop-on 이 0 이라 자르지 않고 캔버스 전체를 높이에 맞춘다.
  *  --ub  : 아래쪽(레터링·LP·톤암) 1px. --u 와 같다.
  *  --top : 시안 y → 화면 y 보정. 세로가 캔버스보다 짧으면 위로 올려 LP·CTA 가 있는 아래쪽을 화면 바닥에
  *          맞춘다 (제목·부제까지만 화면 밖으로). 가짜 주소창(origin)만큼도 올린다.
  */
 function scaleVars({ origin, height, crop }: (typeof LAYOUT)[keyof typeof LAYOUT]): CSSProperties {
   return {
-    ["--u" as string]: `min(calc(min(100vw, 430px) / 390), calc(100dvh / ${height - crop}))`,
+    ["--u" as string]: `min(calc(min(100vw, 430px) / 390), calc(100dvh / (${height} - ${crop} * var(--crop-on))))`,
     ["--ub" as string]: "var(--u)",
-    ["--top" as string]: `calc(max(calc(-${crop} * var(--u)), min(0px, calc(100dvh - ${height} * var(--u)))) - ${origin} * var(--u))`,
+    ["--top" as string]: `calc(max(calc(-${crop} * var(--crop-on) * var(--u)), min(0px, calc(100dvh - ${height} * var(--u)))) - ${origin} * var(--u))`,
     /** 아래쪽 영역(시안 y 382~844)의 top */
     ["--scene-top" as string]: "calc(382 * var(--u) + var(--top))",
   };
@@ -114,6 +115,16 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
     // 마운트 시 첫 카드를 미리 받아 둔다 (외부 데이터 동기화)
     void prefetch();
   }, [prefetch]);
+
+  useEffect(() => {
+    // 다른 화면으로 가면(뒤로 가기로 돌아올 때 상태가 남아 있어도) 재생을 멈추고 바늘을 든다
+    const audio = audioRef.current;
+    return () => {
+      audio?.pause();
+      setArmDown(false);
+      setArmAngle(REST_ANGLE);
+    };
+  }, []);
 
   const putArmDown = () => {
     setArmDown(true);
@@ -217,6 +228,8 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
 
   // 시안: 사연을 들은 뒤 CTA 가 나타난다 (홈은 남겨진 LP 가 없을 때도 보여 첫 LP 를 만들게 한다)
   const showFooter = current !== null || (!fixedCard && status !== "idle");
+  // 바늘을 들면(다 듣거나 직접 들어 올림) 처음 화면으로 — 다시 올리면 새 사연이 나온다
+  const shown = armDown ? current : null;
 
   return (
     <main
@@ -237,13 +250,13 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
         aria-live="polite"
       >
         <NowPlaying
-          card={current}
+          card={shown}
           idleTitle={text.heading}
           idleSubtitle={text.subheading}
           showControls={!fixedCard}
           playing={playing}
-          currentTime={time.current}
-          duration={time.duration}
+          currentTime={shown ? time.current : 0}
+          duration={shown ? time.duration : 0}
           onTogglePlay={togglePlay}
           onPrev={fixedCard ? undefined : prev}
           onNext={fixedCard ? undefined : () => void playNew()}
@@ -251,7 +264,7 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
             if (audioRef.current) audioRef.current.currentTime = t;
           }}
         />
-        <StoryNote card={current} status={status} noteBody={text.noteBody} onDrop={drop} />
+        <StoryNote card={shown} status={status} noteBody={text.noteBody} onDrop={drop} />
       </section>
 
       {/* 아래쪽: 시안 y 382~844 구간. 화면이 시안보다 길면 LP가 아래로 더 보인다 */}
@@ -274,7 +287,7 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
       </div>
 
       {/* 3-4: 친구의 앨범 아트 폴라로이드 (시안 left 42, top 459, 150, -16°) — 왼쪽에서 밀려 들어온다 */}
-      {fixedCard && current && (
+      {fixedCard && shown && (
         <div
           aria-hidden
           className="absolute z-20 bg-polaroid shadow-[0_12px_24px_rgb(20_4_4/0.45)] motion-safe:animate-in-left"
@@ -288,7 +301,7 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
           }}
         >
           <Image
-            src={current.artworkUrl}
+            src={shown.artworkUrl}
             alt=""
             width={132}
             height={132}
