@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 import { u } from "@/components/player/NowPlaying";
 import { Chevron, CreamButton } from "@/components/ui/PrimaryButton";
@@ -20,14 +20,26 @@ const SCALE: CSSProperties = { ["--u" as string]: "calc(min(100vw, 430px) / 390)
 const LABELS = ["label-1", "label-2", "label-3", "label-4", "label-5", "label-6"] as const;
 
 type ListState = { kind: "loading" } | { kind: "done"; songs: Song[] } | { kind: "error" };
+/** 칩 목록(pick:키)·검색 결과(q:검색어) 캐시. 2단계에 갔다 돌아와도 남게 MakeFlow 에 둔다 */
+type Results = Record<string, Song[]>;
+export type InitialPicks = Partial<Record<PickListKey, Song[]>>;
 type Picked = { song: Song; label: (typeof LABELS)[number] };
 
 const songKey = (s: Song) => `${s.songName}|${s.artistName}|${s.previewMusicUrl}`;
 
 /** 올해의 LP 만들기: 2-2 노래 선택 → 2-3 한 줄 작성 → POST /api/cards → 2-4 LP 완성 */
-export function MakeFlow() {
+export function MakeFlow({ initialPicks }: { initialPicks: InitialPicks }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [picked, setPicked] = useState<Picked | null>(null);
+  // 서버가 빌드 때 받아 둔 칩 목록으로 시작한다 → 칩을 눌러도 기다리지 않는다
+  const [results, setResults] = useState<Results>(() =>
+    Object.fromEntries(Object.entries(initialPicks).map(([k, v]) => [`pick:${k}`, v])),
+  );
+
+  const saveResult = useCallback(
+    (key: string, songs: Song[]) => setResults((r) => ({ ...r, [key]: songs })),
+    [],
+  );
 
   useEffect(() => track({ name: "make_start" }), []);
 
@@ -35,6 +47,8 @@ export function MakeFlow() {
     <main className="relative mx-auto min-h-dvh" style={{ ...SCALE, width: u(390) }}>
       {step === 1 ? (
         <PickStep
+          results={results}
+          onResult={saveResult}
           picked={picked}
           onPick={(p) => {
             setPicked(p);
@@ -92,34 +106,45 @@ function Header({ step, onBack }: { step: 1 | 2; onBack?: () => void }) {
 
 /** 2-2 노래 선택 */
 function PickStep({
+  results,
+  onResult,
   picked,
   onPick,
   onNext,
 }: {
+  results: Results;
+  onResult: (key: string, songs: Song[]) => void;
   picked: Picked | null;
   onPick: (p: Picked) => void;
   onNext: () => void;
 }) {
   const [term, setTerm] = useState("");
   const [chip, setChip] = useState<PickListKey>(visiblePickLists[0].key);
-  const [list, setList] = useState<ListState>({ kind: "loading" });
+  const [failed, setFailed] = useState<string | null>(null);
   const query = term.trim();
+  const key = query ? `q:${query}` : `pick:${chip}`;
+  const cached = results[key];
+  const list: ListState = cached
+    ? { kind: "done", songs: cached }
+    : failed === key
+      ? { kind: "error" }
+      : { kind: "loading" };
 
-  // 검색어가 있으면 검색, 없으면 칩 목록 (외부 API 동기화)
+  // 캐시에 없을 때만 받아 온다 — 검색어가 있으면 검색, 없으면 칩 목록 (외부 API 동기화)
   useEffect(() => {
+    if (cached) return;
     const ctrl = new AbortController();
     const url = query
       ? `/api/music/search?term=${encodeURIComponent(query)}`
       : `/api/music/picks?list=${chip}`;
     const timer = setTimeout(
       async () => {
-        setList({ kind: "loading" });
         try {
           const res = await fetch(url, { signal: ctrl.signal });
           if (!res.ok) throw new Error(String(res.status));
-          setList({ kind: "done", songs: await res.json() });
+          onResult(key, await res.json());
         } catch {
-          if (!ctrl.signal.aborted) setList({ kind: "error" });
+          if (!ctrl.signal.aborted) setFailed(key);
         }
       },
       query ? 300 : 0,
@@ -128,7 +153,7 @@ function PickStep({
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [query, chip]);
+  }, [cached, key, query, chip, onResult]);
 
   return (
     <>
