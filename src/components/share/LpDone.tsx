@@ -133,7 +133,7 @@ export function LpDone({ card }: { card: CampaignCard }) {
             style={{
               left: u(93),
               top: u(260),
-              width: u(214),
+              width: u(250), // 시안: 내용 폭 214 + 좌우 여백 18×2 (content-box)
               padding: `${u(16)} ${u(18)} ${u(18)}`,
               rotate: "5deg",
             }}
