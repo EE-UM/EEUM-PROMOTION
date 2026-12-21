@@ -1,51 +1,73 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-const base =
-  "flex h-14 w-full items-center justify-center gap-3 rounded-full border-2 border-cream bg-cta text-[19px] font-bold text-cream shadow-[0_8px_24px_rgb(0_0_0/0.35)] transition-transform active:scale-[0.98] disabled:opacity-60";
+import { u } from "@/components/player/NowPlaying";
 
-/** 시안(19안 최종) 홈: LP 라벨 위의 반투명 알약 버튼 (216×50, 15px) — 크기는 TurntableStage 의 --u 기준 */
-const onLabel =
-  "mx-auto flex w-[calc(216*var(--u))] h-[calc(50*var(--u))] gap-[calc(8*var(--u))] text-[calc(15*var(--u))] items-center justify-center rounded-full bg-black/32 font-semibold whitespace-nowrap text-cream/92 backdrop-blur-[6px] transition-transform duration-150 active:scale-95 motion-safe:animate-pill";
+/**
+ * 시안 버튼들. 크기는 화면의 --u(시안 1px) 기준이라 --u 를 정의한 화면 안에서만 쓴다.
+ */
 
-/** 시안 하단 CTA "✳ 내 올해의 LP 만들기" 스타일 */
-export function PrimaryLink({
+/** 19안 홈·3-4: LP 라벨 위 반투명 알약 버튼 (높이 50, 15px, ✳) */
+export function PillLink({
+  width,
   children,
-  icon = true,
-  variant = "solid",
   ...props
-}: ComponentProps<typeof Link> & {
-  icon?: boolean;
-  variant?: "solid" | "onLabel";
-  children: ReactNode;
-}) {
+}: ComponentProps<typeof Link> & { width: number; children: ReactNode }) {
   return (
-    <Link {...props} className={variant === "onLabel" ? onLabel : base}>
-      {icon && (variant === "onLabel" ? <Asterisk /> : <Sparkle />)}
+    <Link
+      {...props}
+      className="flex shrink-0 items-center justify-center rounded-full bg-black/32 font-semibold whitespace-nowrap text-cream/92 backdrop-blur-[6px] transition-transform duration-150 active:scale-95 motion-safe:animate-pill"
+      style={{ width: u(width), height: u(50), gap: u(8), fontSize: u(15) }}
+    >
+      <Asterisk size={13} />
       {children}
     </Link>
   );
 }
 
-export function PrimaryButton({
-  children,
-  icon = true,
-  ...props
-}: ComponentProps<"button"> & { icon?: boolean }) {
+/** 3-4: 알약 아래 "노래로 답장하기 >" (라벨 위 진한 글자) */
+export function ChevronLink({ children, ...props }: ComponentProps<typeof Link>) {
   return (
-    <button {...props} className={base}>
-      {icon && <Sparkle />}
+    <Link
+      {...props}
+      className="flex items-center justify-center font-semibold text-campaign transition-transform duration-150 active:scale-95 motion-safe:animate-pill"
+      style={{ width: u(180), height: u(36), gap: u(2), fontSize: u(14) }}
+    >
+      {children}
+      <Chevron size={16} />
+    </Link>
+  );
+}
+
+const cream =
+  "flex w-full items-center justify-center rounded-full bg-cream font-bold text-campaign transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100";
+
+/** 2-2·2-3·2-4: 크림색 꽉 찬 버튼 (16px 700) */
+export function CreamButton({
+  height,
+  children,
+  className = "",
+  style,
+  ...props
+}: ComponentProps<"button"> & { height: number }) {
+  return (
+    <button
+      {...props}
+      className={`${cream} ${className}`}
+      style={{ height: u(height), gap: u(8), fontSize: u(16), ...style }}
+    >
       {children}
     </button>
   );
 }
 
-/** 시안(19안 최종) 알약 버튼의 별표 */
-function Asterisk() {
+/** 시안 알약 버튼의 별표 (✳) */
+export function Asterisk({ size }: { size: number }) {
   return (
     <svg
       viewBox="0 0 40 40"
-      className="size-[calc(13*var(--u))] overflow-visible stroke-current"
+      className="shrink-0 overflow-visible stroke-current"
+      style={{ width: u(size), height: u(size) }}
       fill="none"
       aria-hidden
     >
@@ -58,15 +80,19 @@ function Asterisk() {
   );
 }
 
-function Sparkle() {
+export function Chevron({ size, dir = "right" }: { size: number; dir?: "left" | "right" }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-6 stroke-current" fill="none" aria-hidden>
-      <path
-        d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="12" r="2.2" className="fill-cta" strokeWidth="1.6" />
+    <svg
+      viewBox="0 0 24 24"
+      className="shrink-0 stroke-current"
+      style={{ width: u(size), height: u(size) }}
+      fill="none"
+      strokeWidth={dir === "left" ? 2.2 : 2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={dir === "left" ? "M15 5l-7 7 7 7" : "M9 6l6 6-6 6"} />
     </svg>
   );
 }

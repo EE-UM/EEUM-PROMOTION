@@ -7,7 +7,8 @@
  * 이음 기본 토큰은 EEUM-RN theme.ts / eeum.site web.css 와 같고,
  * campaign-* 는 연말 캠페인 "올해의 LP" 시안에서 뽑은 값이다.
  */
-@theme {
+/* static: var(--color-…) 로만 쓰는 토큰(작은 LP 라벨 색 등)도 항상 내보낸다 */
+@theme static {
   /* 이음 기본 */
   --color-main: #f5f4f0;
   --color-content: #eae8e0;
@@ -40,7 +41,30 @@
   --color-lp-groove: #1a1a1a;
   --color-lp-ring: #0a0a0a;
 
+  /* 만들기·LP 완성·공유 시안 (2-2 ~ 3-4) */
+  --color-campaign-light: #7c2b27; /* LP 완성 화면 배경 그라디언트 밝은 쪽 */
+  --color-polaroid: #f8f3ea; /* 앨범 아트 폴라로이드 테두리 */
+  --color-label-light: #fbf5ea; /* LP 완성 화면 LP 라벨 그라디언트 */
+  --color-label-dark: #efe5d2;
+  --color-spindle: #3a2a24; /* LP 라벨 가운데 구멍 */
+  --color-lp-deep: #0d0d0d; /* LP 완성 화면 LP 홈 */
+  --color-mini-lp: #111111; /* 목록의 작은 LP */
+  --color-mini-groove: #1e1e1e;
+  --color-kakao: #fee500; /* 카카오톡 공유 버튼 (카카오 브랜드 색) */
+  --color-kakao-ink: #191919;
+  /* 곡 목록의 작은 LP 라벨 색 (시안 순서대로 돌려 쓴다) */
+  --color-label-1: #f4ead8;
+  --color-label-2: #c9a86a;
+  --color-label-3: #9fb6c9;
+  --color-label-4: #d88c8a;
+  --color-label-5: #a9bfa0;
+  --color-label-6: #e7c9a9;
+
   --animate-spin-record: spin 9s linear infinite;
+  --animate-in-left: in-left 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) 0.25s both;
+  --animate-in-right: in-right 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) 0.5s both;
+  --animate-sheet-up: sheet-up 0.35s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  --animate-caret: caret 1s steps(1) infinite;
   --animate-reveal: reveal 0.5s ease both;
   --animate-pill: fade-in-plain 0.6s ease 0.2s both;
   --animate-hint-pulse: hint-pulse 1.6s ease-out infinite;
@@ -64,6 +88,33 @@
     }
     100% {
       transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+  @keyframes in-left {
+    from {
+      translate: calc(-240 * var(--u, 1px)) 0;
+      opacity: 0;
+    }
+  }
+  @keyframes in-right {
+    from {
+      translate: calc(260 * var(--u, 1px)) 0;
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes caret {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
       opacity: 0;
     }
   }

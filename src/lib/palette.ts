@@ -4,11 +4,19 @@
  */
 export const palette = {
   campaign: "#6e2522",
+  campaignLight: "#7c2b27",
   campaignDeep: "#5a1d1b",
   cream: "#f4ead8",
   creamMuted: "#d4b8aa",
-  creamShade: "#c9bba2",
-  cta: "#8a2d2b",
+  polaroid: "#f8f3ea",
+  labelLight: "#fbf5ea",
+  labelDark: "#efe5d2",
+  spindle: "#3a2a24",
+  lpDeep: "#0d0d0d",
+  miniLp: "#111111",
   vinyl: "#191919",
-  vinylGroove: "#2a2a2a",
+  stitch: "#a3343a",
+  stitchLight: "#ba4a4f",
+  /** 시안 그림자 rgba(20,4,4,…) */
+  shadowInk: "#140404",
 } as const;

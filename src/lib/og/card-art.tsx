@@ -1,15 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { LETTERING } from "@/components/turntable/stitch";
 import { palette } from "@/lib/palette";
 import type { CampaignCard } from "@/lib/types";
 
 /**
- * next/og(Satori)용 카드 이미지. Satori 는 CSS 변수를 못 쓰므로 palette 상수를 쓴다.
- *  - og:    1200×630 — 카카오톡·링크 미리보기
- *  - story: 1080×1920 — 인스타그램 스토리
+ * next/og(Satori)용 카드 이미지 — 시안 3-2 카카오톡 피드 이미지(250×250 콜라주)를 키워 그린다.
+ * Satori 는 CSS 변수·conic/repeating 그라디언트를 못 써서 palette 상수와 SVG(배경·LP·레터링)를 쓴다.
+ *  - square: 800×800 — 카카오톡 피드(1:1) · 링크 미리보기(og:image)
+ *  - story:  1080×1920 — 인스타그램 스토리
  */
-export const OG_SIZE = { width: 1200, height: 630 };
+export const SQUARE_SIZE = { width: 800, height: 800 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 
 export async function loadOgFonts() {
@@ -27,94 +29,134 @@ export async function loadOgFonts() {
 /** Apple 아트워크 URL 의 크기 부분(300x300bb)을 바꿔 고해상도로 받는다 */
 const artworkAt = (url: string, px: number) => url.replace(/\/\d+x\d+bb\./, `/${px}x${px}bb.`);
 
-function Record({ card, size }: { card: CampaignCard; size: number }) {
-  const label = size * 0.42;
+const svgUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+
+/** 시안 250 박스의 배경 + 레터링 + LP (단위: 시안 px) */
+function backdropSvg({ withBg }: { withBg: boolean }) {
+  // LP: 시안 (32,30) 186 — 홈(2px 간격 3px), 라벨 테 33~48, 라벨 33
+  let grooves = "";
+  for (let r = 93; r > 48; r -= 3) {
+    grooves += `<circle cx="125" cy="123" r="${r}" fill="${palette.vinyl}"/><circle cx="125" cy="123" r="${r - 1}" fill="${palette.lpDeep}"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250" viewBox="0 0 250 250">
+  <defs>
+    <radialGradient id="bg" cx="0.3" cy="0.2" r="1" gradientTransform="translate(0.3 0.2) scale(1.2 0.8) translate(-0.3 -0.2)">
+      <stop offset="0" stop-color="${palette.campaignLight}"/>
+      <stop offset="0.55" stop-color="${palette.campaign}"/>
+      <stop offset="1" stop-color="${palette.campaignDeep}"/>
+    </radialGradient>
+    <radialGradient id="label" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="${palette.labelLight}"/>
+      <stop offset="1" stop-color="${palette.labelDark}"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="${palette.shadowInk}" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  ${withBg ? '<rect width="250" height="250" fill="url(#bg)"/>' : ""}
+  <g opacity="0.45" transform="translate(8 150) scale(${234 / 318.5})">
+    <path d="${LETTERING.dot}" fill="${palette.stitch}"/>
+    <path d="${LETTERING.top}" fill="${palette.stitchLight}"/>
+  </g>
+  <g filter="url(#shadow)"><circle cx="125" cy="123" r="93" fill="${palette.lpDeep}"/></g>
+  ${grooves}
+  <circle cx="125" cy="123" r="48" fill="${palette.miniLp}"/>
+  <circle cx="125" cy="123" r="33" fill="url(#label)"/>
+  <circle cx="125" cy="123" r="3" fill="${palette.spindle}"/>
+</svg>`;
+}
+
+/** 시안 3-2 콜라주 (250 기준 × scale). maxChars: 쪽지 글자 수 (넘으면 … ) */
+export function CollageArt({
+  card,
+  scale,
+  maxChars,
+  withBg = true,
+}: {
+  card: CampaignCard;
+  scale: number;
+  maxChars: number;
+  /** false 면 배경 없이 (스토리처럼 바깥에서 배경을 깔 때) */
+  withBg?: boolean;
+}) {
+  const s = (px: number) => px * scale;
+  const message =
+    card.message.length > maxChars ? `${card.message.slice(0, maxChars).trimEnd()}…` : card.message;
   return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size,
-        background: `radial-gradient(circle, ${palette.vinylGroove} 0%, ${palette.vinyl} 30%, ${palette.vinylGroove} 31%, ${palette.vinyl} 45%, ${palette.vinylGroove} 46%, ${palette.vinyl} 70%)`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
-      }}
-    >
+    <div style={{ position: "relative", display: "flex", width: s(250), height: s(250) }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori 는 img 만 지원 */}
-      <img
-        src={artworkAt(card.artworkUrl, Math.min(1200, Math.round(label * 2)))}
-        width={label}
-        height={label}
-        alt=""
-        style={{ borderRadius: label, border: `${size * 0.02}px solid ${palette.cream}` }}
-      />
-    </div>
-  );
-}
-
-function Brand({ fontSize }: { fontSize: number }) {
-  return (
-    <div style={{ display: "flex", fontSize, fontWeight: 600, color: palette.creamMuted }}>
-      올해의 LP · 이음
-    </div>
-  );
-}
-
-export function OgCardArt({ card }: { card: CampaignCard }) {
-  return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        background: palette.campaign,
-        padding: "0 72px",
-        gap: 64,
-        fontFamily: "Pretendard",
-      }}
-    >
-      <Record card={card} size={440} />
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 20 }}>
-        <Brand fontSize={26} />
-        <div
-          style={{
-            display: "flex",
-            fontSize: 56,
-            fontWeight: 700,
-            color: palette.cream,
-            lineHeight: 1.15,
-          }}
-        >
-          {card.songName}
-        </div>
-        <div style={{ display: "flex", fontSize: 30, fontWeight: 600, color: palette.creamMuted }}>
-          {card.artistName}
+      <img src={svgUri(backdropSvg({ withBg }))} width={s(250)} height={s(250)} alt="" />
+      <div
+        style={{
+          position: "absolute",
+          left: s(10),
+          top: s(20),
+          width: s(84),
+          height: s(84),
+          padding: s(5),
+          display: "flex",
+          background: palette.polaroid,
+          transform: "rotate(-13deg)",
+          boxShadow: `0 ${s(7)}px ${s(14)}px rgba(20,4,4,0.45)`,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori 는 img 만 지원 */}
+        <img
+          src={artworkAt(card.artworkUrl, Math.min(1000, Math.round(s(74) * 1.5)))}
+          width={s(74)}
+          height={s(74)}
+          alt=""
+          style={{ objectFit: "cover" }}
+        />
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: s(96),
+          top: s(150),
+          width: s(138),
+          padding: `${s(9)}px ${s(11)}px ${s(10)}px`,
+          display: "flex",
+          flexDirection: "column",
+          background: palette.cream,
+          color: palette.campaign,
+          borderRadius: s(2),
+          transform: "rotate(5deg)",
+          boxShadow: `0 ${s(8)}px ${s(16)}px rgba(20,4,4,0.45)`,
+          fontFamily: "Pretendard",
+        }}
+      >
+        <div style={{ display: "flex", fontSize: s(9), fontWeight: 600, opacity: 0.62 }}>
+          2026년, 이 노래는
         </div>
         <div
           style={{
             display: "flex",
-            marginTop: 16,
-            padding: "24px 28px",
-            borderRadius: 28,
-            border: `2px solid rgba(244,234,216,0.2)`,
-            background: "rgba(244,234,216,0.06)",
-            fontSize: 30,
-            fontWeight: 700,
-            color: palette.cream,
-            lineHeight: 1.45,
+            marginTop: s(3),
+            fontSize: s(11),
+            fontWeight: 600,
+            lineHeight: `${s(16)}px`,
+            wordBreak: "keep-all",
           }}
         >
-          “{card.message}”
+          “{message}”
         </div>
       </div>
     </div>
   );
 }
 
-export function StoryCardArt({ card }: { card: CampaignCard }) {
+/** 800×800: 카카오톡 피드 이미지 · og:image */
+export function SquareArt({ card }: { card: CampaignCard }) {
+  return (
+    <div style={{ display: "flex", width: "100%", height: "100%" }}>
+      <CollageArt card={card} scale={800 / 250} maxChars={30} />
+    </div>
+  );
+}
+
+/** 1080×1920: 인스타 스토리 — 위 제목, 가운데 콜라주, 아래 곡 정보 */
+export function StoryArt({ card }: { card: CampaignCard }) {
   return (
     <div
       style={{
@@ -123,57 +165,25 @@ export function StoryCardArt({ card }: { card: CampaignCard }) {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        background: palette.campaign,
-        padding: "200px 96px 0",
+        backgroundImage: `radial-gradient(circle at 30% 20%, ${palette.campaignLight} 0%, ${palette.campaign} 55%, ${palette.campaignDeep} 100%)`,
         fontFamily: "Pretendard",
-        position: "relative",
-        overflow: "hidden",
+        color: palette.cream,
       }}
     >
-      <Brand fontSize={36} />
-      <div
-        style={{
-          display: "flex",
-          marginTop: 40,
-          fontSize: 92,
-          fontWeight: 700,
-          color: palette.cream,
-          textAlign: "center",
-          lineHeight: 1.12,
-        }}
-      >
+      <div style={{ display: "flex", marginTop: 250, fontSize: 40, fontWeight: 600, opacity: 0.8 }}>
+        올해의 LP · 이음
+      </div>
+      <div style={{ display: "flex", marginTop: 24, fontSize: 68, fontWeight: 700 }}>
+        2026년, 이 노래는
+      </div>
+      <div style={{ display: "flex", marginTop: 90 }}>
+        <CollageArt card={card} scale={1080 / 250} maxChars={50} withBg={false} />
+      </div>
+      <div style={{ display: "flex", marginTop: 90, fontSize: 56, fontWeight: 700 }}>
         {card.songName}
       </div>
-      <div
-        style={{
-          display: "flex",
-          marginTop: 20,
-          fontSize: 46,
-          fontWeight: 600,
-          color: palette.creamMuted,
-        }}
-      >
+      <div style={{ display: "flex", marginTop: 16, fontSize: 40, fontWeight: 600, opacity: 0.75 }}>
         {card.artistName}
-      </div>
-      <div
-        style={{
-          display: "flex",
-          marginTop: 72,
-          padding: "44px 52px",
-          borderRadius: 48,
-          border: `3px solid rgba(244,234,216,0.2)`,
-          background: "rgba(244,234,216,0.06)",
-          fontSize: 48,
-          fontWeight: 700,
-          color: palette.cream,
-          lineHeight: 1.5,
-          textAlign: "center",
-        }}
-      >
-        “{card.message}”
-      </div>
-      <div style={{ display: "flex", position: "absolute", bottom: -420 }}>
-        <Record card={card} size={1100} />
       </div>
     </div>
   );

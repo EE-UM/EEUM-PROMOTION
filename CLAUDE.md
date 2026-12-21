@@ -34,8 +34,8 @@
 | --- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | 1   | 홈에서 바늘을 LP에 올리면 캠페인 사연(사용자가 남긴 카드) 1개 랜덤 노출               | `/` → `TurntableStage` (드래그·탭·Enter) → `/api/cards/random`                                       |
 | 1-1 | 해당 곡 미리듣기 자동 재생                                                            | 바늘 내리는 제스처 안에서 `audio.play()` — **Apple 미리듣기는 30초** (1분 불가)                      |
-| 2   | 노래 1곡 + 한 줄(≤50자) → 저장                                                        | `/make` → `/api/cards` (POST)                                                                        |
-| 3   | 저장한 카드 링크·썸네일 카카오톡 공유                                                 | `/c/[cardId]` + `opengraph-image` + Kakao JS SDK `Share.sendDefault`                                 |
+| 2   | 노래 1곡 + 한 줄(≤50자) → 저장                                                        | `/make` (2-2 선택 → 2-3 작성) → `/api/cards` (POST) → `/c/[id]/done` (2-4 완성 + 3-1 공유 시트)      |
+| 3   | 저장한 카드 링크·썸네일 카카오톡 공유                                                 | `/c/[cardId]` + `c/[id]/kakao`(800×800, 3-2) + Kakao JS SDK `Share.sendDefault`                      |
 | 3-1 | 링크를 열면 같은 카드                                                                 | `/c/[cardId]` (같은 턴테이블, 바늘 올린 상태)                                                        |
 | 3-2 | 인스타 스토리 공유                                                                    | 웹 → 스토리 직접 API 없음. `/c/[id]/story`(1080×1920) 이미지를 Web Share 로 넘김, 미지원 시 다운로드 |
 | 4   | "내 노래로 플레이리스트 만들기" → 이음 웹 작성 화면 → Share → 카카오 가입 → 사연 발행 | `eeum.site/w/write?card={id}` (EEUM-BE 변경, 아래)                                                   |
@@ -58,7 +58,7 @@
 
 ### EEUM-BE 변경 (브랜치 `feat/year-end-campaign`, 로컬 worktree `~/IdeaProjects/EEUM-BE-campaign`)
 
-- `domain/campaign/**` + `V10__create_campaign_card.sql`
+- `domain/campaign/**` + `V16__create_campaign_card.sql` (main 기준. develop 의 옛 V16 drop_version 은 V17 로 옮겨야 함)
 - `/w/write?card=` 로 폼 채우기, 비로그인·미가입 상태에서 공유 시 세션 초안 → 로그인/가입 → `/w/write/resume` 에서 자동 발행
 
 ### TODO (사용자 확인 필요)
@@ -100,14 +100,14 @@ src/
 │   ├── layout.tsx              # Noto Sans KR(next/font), 전역 메타데이터, GA4
 │   ├── page.tsx                # 홈 — 턴테이블(랜덤 사연)
 │   ├── make/page.tsx           # 올해의 노래 남기기
-│   ├── c/[cardId]/             # 공유 카드: page, opengraph-image(1200×630), story/route(1080×1920)
+│   ├── c/[cardId]/             # 친구 랜딩(3-4) page, done(2-4), kakao·opengraph-image(800×800), story(1080×1920)
 │   ├── api/                    # cards (POST), cards/random, music/search — 백엔드 프록시
 │   ├── robots.ts / sitemap.ts / not-found.tsx
 │   └── globals.css             # Tailwind + 브랜드 토큰
 ├── components/
 │   ├── turntable/              # TurntableStage(상태·오디오), TurntableScene(LP·톤암 SVG)
 │   ├── player/NowPlaying.tsx   # 제목·진행 바·컨트롤·한 줄
-│   ├── make/ · share/          # MakeForm, ShareActions
+│   ├── make/ · share/          # MakeFlow(2-2·2-3), LpDone(2-4·3-1), FriendCtas, useShare
 │   └── ui/PrimaryButton.tsx    # 시안 CTA 버튼
 ├── content/campaign.ts         # 카피 (컴포넌트에 문자열 하드코딩 금지)
 └── lib/                        # env, eeum-api(server-only), cards(use cache), analytics, palette, og/
@@ -132,7 +132,8 @@ iOS 앱(EEUM-RN `shared/ui/theme.ts`)과 공개 웹(`static/web/web.css`)의 토
 CSS 변수를 못 쓰는 곳(메타데이터 `themeColor`, `next/og`)은 `src/lib/palette.ts` 상수를 쓰고, 값은 `globals.css` 와 같게 유지한다.
 
 - 폰트: **Noto Sans KR** — 19안 최종 시안 기준, `next/font/google` (OG 이미지는 `assets/fonts/` 의 Pretendard otf)
-- 홈 화면 기준 시안: "이음 메인 재생 화면 - 19안 최종.html" (390×844). 좌표·색·동작을 그 값 그대로 쓴다
+- 기준 시안: "이음 메인 재생 화면 - 19안 최종 (1).html" (390×844, 0·2-2·2-3·2-4·3-1·3-2·3-4 화면). 좌표·색·동작을 그 값 그대로 쓴다
+  - 시안과 다르게 둔 것: 미리듣기 30초(시안 1분), 한 줄 50자(시안 60자 — BE `varchar(50)`), "올해 많이 들은" 목록 비움(근거 데이터 없음)
 - 로고·아이콘 원본: EEUM-BE `src/main/resources/static/web/img/` (logo.png, favicon.png, musicbox.png, musicnote.png)
 - 무드: 따뜻하고 조용한 아날로그 감성. 네온/그라디언트 과잉, 과한 애니메이션 지양
 - 임의의 hex 값 사용 금지 — 토큰에 없는 색이 필요하면 먼저 토큰을 추가하고 이유를 남긴다

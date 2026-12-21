@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 
-import { MakeForm } from "@/components/make/MakeForm";
+import { MakeFlow } from "@/components/make/MakeFlow";
 import { campaignCopy } from "@/content/campaign";
 
 export const metadata: Metadata = {
-  title: `${campaignCopy.home.cta} — 이음`,
+  title: `${campaignCopy.make.title} — 이음`,
   alternates: { canonical: "/make" },
 };
 
+/** 2-2 노래 선택 → 2-3 한 줄 작성 */
 export default function MakePage() {
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-6 pt-10 pb-[max(24px,env(safe-area-inset-bottom))]">
-      <MakeForm />
-    </main>
-  );
+  return <MakeFlow />;
 }

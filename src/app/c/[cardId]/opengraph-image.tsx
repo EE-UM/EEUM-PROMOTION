@@ -1,11 +1,12 @@
 import { ImageResponse } from "next/og";
 
 import { getCachedCard } from "@/lib/cards";
-import { loadOgFonts, OG_SIZE, OgCardArt } from "@/lib/og/card-art";
+import { loadOgFonts, SQUARE_SIZE, SquareArt } from "@/lib/og/card-art";
 import { palette } from "@/lib/palette";
 
 export const alt = "올해의 LP";
-export const size = OG_SIZE;
+/** 카카오톡 피드 템플릿(시안 3-2)이 1:1 이라 링크 미리보기도 같은 이미지를 쓴다 */
+export const size = SQUARE_SIZE;
 export const contentType = "image/png";
 
 export default async function Image({ params }: { params: Promise<{ cardId: string }> }) {
@@ -14,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ cardId: stri
 
   return new ImageResponse(
     card ? (
-      <OgCardArt card={card} />
+      <SquareArt card={card} />
     ) : (
       <div
         style={{
