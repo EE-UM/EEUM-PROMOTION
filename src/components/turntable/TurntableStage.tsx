@@ -41,10 +41,10 @@ type Props = {
  *  padTop: 플레이어 영역 위 여백 (시안 값)
  */
 const LAYOUT = {
-  home: { origin: 0, height: 844, crop: 120, padTop: 44 },
+  home: { origin: 0, height: 844, crop: 0, padTop: 44 },
   // 3-4 시안은 가짜 주소창(96) 아래에서 시작한다. 실제 브라우저엔 주소창이 따로 있으니 홈의 상태 표시줄(44)만큼만
   // 남기고 48 을 올린다 → 제목이 홈과 같은 y(57)에 오고, 세로가 짧으면 홈처럼 아래쪽을 바닥에 맞춘다
-  friend: { origin: 48, height: 796, crop: 120, padTop: 92 },
+  friend: { origin: 48, height: 796, crop: 0, padTop: 92 },
 } as const;
 
 async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
@@ -57,16 +57,15 @@ async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
 /**
  * 시안(390 폭) 화면 크기 맞춤 — 화면 폭에 꽉 차게(390 → 1px, 최대 430) 그린다.
  *  --u   : 시안 1px. 기본은 폭 기준. 세로가 아주 짧을 때만(height - crop 미만) 높이에 맞춰 줄인다.
- *          폭이 431px 이상(태블릿·데스크톱)이면 --crop-on 이 0 이라 자르지 않고 캔버스 전체를 높이에 맞춘다.
  *  --ub  : 아래쪽(레터링·LP·톤암) 1px. --u 와 같다.
  *  --top : 시안 y → 화면 y 보정. 세로가 캔버스보다 짧으면 위로 올려 LP·CTA 가 있는 아래쪽을 화면 바닥에
  *          맞춘다 (제목·부제까지만 화면 밖으로). 가짜 주소창(origin)만큼도 올린다.
  */
 function scaleVars({ origin, height, crop }: (typeof LAYOUT)[keyof typeof LAYOUT]): CSSProperties {
   return {
-    ["--u" as string]: `min(calc(min(100vw, 430px) / 390), calc(100dvh / (${height} - ${crop} * var(--crop-on))))`,
+    ["--u" as string]: `min(calc(min(100vw, 430px) / 390), calc(100dvh / ${height - crop}))`,
     ["--ub" as string]: "var(--u)",
-    ["--top" as string]: `calc(max(calc(-${crop} * var(--crop-on) * var(--u)), min(0px, calc(100dvh - ${height} * var(--u)))) - ${origin} * var(--u))`,
+    ["--top" as string]: `calc(max(calc(-${crop} * var(--u)), min(0px, calc(100dvh - ${height} * var(--u)))) - ${origin} * var(--u))`,
     /** 아래쪽 영역(시안 y 382~844)의 top */
     ["--scene-top" as string]: "calc(382 * var(--u) + var(--top))",
   };
@@ -235,6 +234,7 @@ export function TurntableStage({ card: fixedCard, footer, footerTop }: Props) {
     <main
       // 시안 캔버스를 가운데에 둔다. 가로는 넘쳐도 보이게(LP가 화면 끝까지 둥글게 이어지도록), 세로만 자른다
       className="relative mx-auto h-dvh overflow-x-visible overflow-y-clip"
+      data-turntable
       style={{ ...scaleVars(layout), width: u(390) }}
     >
       {/* 세로가 짧아 캔버스가 위로 올라갈 때 잘린 글자 끝이 비치지 않게 화면 맨 위를 배경색으로 흐린다 */}

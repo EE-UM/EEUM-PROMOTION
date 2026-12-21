@@ -159,12 +159,8 @@ body {
   }
 }
 
-/* 홈·친구 화면: 폰(≤430)은 세로가 짧으면 제목 쪽을 잘라 LP 를 바닥에 맞추고, 그보다 넓으면 자르지 않고 전체를 맞춘다 */
-:root {
-  --crop-on: 1;
-}
-@media (min-width: 431px) {
-  :root {
-    --crop-on: 0;
-  }
+/* 턴테이블 화면(홈·친구)은 화면 아래가 LP 라, 브라우저가 페이지 배경색으로 칠하는 영역
+   (안드로이드 내비게이션 바·스크롤 끝)이 빨강이 아닌 레코드 색으로 이어지게 한다 */
+html:has(main[data-turntable]) {
+  background: var(--color-vinyl);
 }
