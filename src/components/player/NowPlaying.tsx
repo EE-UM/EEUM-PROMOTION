@@ -20,8 +20,6 @@ type PlayerProps = {
   card: CampaignCard | null;
   idleTitle: string;
   idleSubtitle: string;
-  /** false 면 이전·재생·다음 버튼을 숨긴다 (3-4 친구 랜딩) */
-  showControls?: boolean;
   playing: boolean;
   currentTime: number;
   duration: number;
@@ -36,7 +34,6 @@ export function NowPlaying({
   card,
   idleTitle,
   idleSubtitle,
-  showControls = true,
   playing,
   currentTime,
   duration,
@@ -92,44 +89,42 @@ export function NowPlaying({
         </div>
       </div>
 
-      {showControls && (
-        <div className="flex items-center justify-center" style={{ gap: u(40), marginTop: u(10) }}>
-          <ControlButton label="이전 사연" onClick={onPrev}>
-            <rect x="5" y="5" width="2.4" height="14" rx="1.2" />
-            <path d="M19 6.3v11.4c0 .8-.9 1.3-1.6.8L9.6 13c-.6-.4-.6-1.3 0-1.7l7.8-5.6c.7-.5 1.6 0 1.6.8z" />
-          </ControlButton>
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            aria-label={playing ? "일시정지" : "재생"}
-            className="grid place-items-center rounded-full bg-cream text-campaign transition-transform duration-150 active:scale-95"
-            style={{ width: u(60), height: u(60) }}
+      <div className="flex items-center justify-center" style={{ gap: u(40), marginTop: u(10) }}>
+        <ControlButton label="이전 사연" onClick={onPrev}>
+          <rect x="5" y="5" width="2.4" height="14" rx="1.2" />
+          <path d="M19 6.3v11.4c0 .8-.9 1.3-1.6.8L9.6 13c-.6-.4-.6-1.3 0-1.7l7.8-5.6c.7-.5 1.6 0 1.6.8z" />
+        </ControlButton>
+        <button
+          type="button"
+          onClick={onTogglePlay}
+          aria-label={playing ? "일시정지" : "재생"}
+          className="grid place-items-center rounded-full bg-cream text-campaign transition-transform duration-150 active:scale-95"
+          style={{ width: u(60), height: u(60) }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="fill-current"
+            style={{ width: u(28), height: u(28) }}
+            aria-hidden
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="fill-current"
-              style={{ width: u(28), height: u(28) }}
-              aria-hidden
-            >
-              {playing ? (
-                <>
-                  <rect x="6" y="5" width="4" height="14" rx="1.2" />
-                  <rect x="14" y="5" width="4" height="14" rx="1.2" />
-                </>
-              ) : (
-                <path
-                  d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2c.6-.4.6-1.2 0-1.6l-11-7.2C7.9 3.5 7 4 7 4.8z"
-                  transform="translate(1.5 0)"
-                />
-              )}
-            </svg>
-          </button>
-          <ControlButton label="다음 사연" onClick={onNext}>
-            <rect x="16.6" y="5" width="2.4" height="14" rx="1.2" />
-            <path d="M5 6.3v11.4c0 .8.9 1.3 1.6.8l7.8-5.5c.6-.4.6-1.3 0-1.7L6.6 5.7C5.9 5.2 5 5.6 5 6.3z" />
-          </ControlButton>
-        </div>
-      )}
+            {playing ? (
+              <>
+                <rect x="6" y="5" width="4" height="14" rx="1.2" />
+                <rect x="14" y="5" width="4" height="14" rx="1.2" />
+              </>
+            ) : (
+              <path
+                d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2c.6-.4.6-1.2 0-1.6l-11-7.2C7.9 3.5 7 4 7 4.8z"
+                transform="translate(1.5 0)"
+              />
+            )}
+          </svg>
+        </button>
+        <ControlButton label="다음 사연" onClick={onNext}>
+          <rect x="16.6" y="5" width="2.4" height="14" rx="1.2" />
+          <path d="M5 6.3v11.4c0 .8.9 1.3 1.6.8l7.8-5.5c.6-.4.6-1.3 0-1.7L6.6 5.7C5.9 5.2 5 5.6 5 6.3z" />
+        </ControlButton>
+      </div>
     </div>
   );
 }

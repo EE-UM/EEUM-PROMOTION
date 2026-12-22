@@ -27,8 +27,8 @@ export const campaignCopy = {
   },
   /** 3-4 친구가 링크를 열었을 때 */
   friend: {
-    heading: "친구의 2026 노래가 도착했어요",
-    subheading: "바늘을 올리면 친구가 고른 노래가 나와요",
+    heading: "2026 올해의 노래",
+    subheading: "",
     noteBody: "친구의 2026 올해의 노래를 들어보세요",
     needleLabel: "바늘을 LP에 올려 친구의 노래 듣기",
     cta: "나도 올해의 노래 남기기",

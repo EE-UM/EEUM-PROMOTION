@@ -45,7 +45,8 @@ type Props = {
  */
 const LAYOUT = {
   home: { origin: 32, height: 812, trim: 60, padTop: 44 },
-  friend: { origin: 80, height: 764, trim: 60, padTop: 92 },
+  // 3-4 도 홈과 같은 플레이어(재생 버튼 포함) 구도로 맞춤 (기획 요청)
+  friend: { origin: 32, height: 812, trim: 60, padTop: 44 },
 } as const;
 
 async function fetchRandom(exclude: string[]): Promise<CampaignCard | null> {
@@ -252,13 +253,12 @@ export function TurntableStage({ card: fixedCard, footer, footerTop, footerHeigh
           card={shown}
           idleTitle={text.heading}
           idleSubtitle={text.subheading}
-          showControls={!fixedCard}
           playing={playing}
           currentTime={shown ? time.current : 0}
           duration={shown ? time.duration : 0}
           onTogglePlay={togglePlay}
-          onPrev={fixedCard ? undefined : prev}
-          onNext={fixedCard ? undefined : () => void playNew()}
+          onPrev={prev}
+          onNext={() => void playNew()}
           onSeek={(t) => {
             if (audioRef.current) audioRef.current.currentTime = t;
           }}
