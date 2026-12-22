@@ -11,10 +11,11 @@ export const campaignCopy = {
   },
   /** 19안 홈 (랜덤 사연) */
   home: {
-    heading: "오늘의 겨울 사연",
-    subheading: "누군가 노래에 남긴 이야기를 랜덤으로 들려드려요",
-    noteTitle: "바늘을 LP 위에 올려보세요",
-    noteBody: "끌어서 올리면 사연 하나가 흘러나와요",
+    heading: "2026 올해의 노래",
+    // 시안: 바늘을 올리기 전엔 부제 없이 비워 둔다 (재생하면 아티스트명 자리)
+    subheading: "",
+    noteTitle: "바늘을 LP 위에 끌어올려서",
+    noteBody: "누군가의 2026 올해의 노래를 들어보세요",
     needleLabel: "바늘을 LP에 올려 랜덤 사연 듣기",
     emptyTitle: "아직 남겨진 LP가 없어요",
     emptyBody: "첫 번째 올해의 노래를 남겨 주세요",
@@ -28,7 +29,7 @@ export const campaignCopy = {
   friend: {
     heading: "친구의 2026 노래가 도착했어요",
     subheading: "바늘을 올리면 친구가 고른 노래가 나와요",
-    noteBody: "끌어서 올리면 친구의 노래가 흘러나와요",
+    noteBody: "친구의 2026 올해의 노래를 들어보세요",
     needleLabel: "바늘을 LP에 올려 친구의 노래 듣기",
     cta: "나도 올해의 노래 남기기",
     reply: "노래로 답장하기",
@@ -56,8 +57,8 @@ export const campaignCopy = {
   /** 2-4 LP 완성 · 3-1 공유 시트 · 3-2 카카오톡 피드 */
   done: {
     close: "처음으로",
-    saved: "캠페인 사이트에 저장됐어요",
-    heading: "2026년 LP가 완성됐어요",
+    saved: "2026년의 나를 담은 노래",
+    heading: "올해의 LP가 완성됐어요",
     share: "친구에게 공유하기",
     // 요구사항 4: 이음 웹 작성 화면으로 (곡과 한 줄이 채워진다)
     elsewhere: "다른 곳에도 남기기",

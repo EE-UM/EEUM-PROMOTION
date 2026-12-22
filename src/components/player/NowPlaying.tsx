@@ -58,7 +58,7 @@ export function NowPlaying({
       </h1>
       <p
         className="w-full truncate text-cream/75"
-        style={{ fontSize: u(14), lineHeight: u(20), marginTop: u(4) }}
+        style={{ fontSize: u(14), lineHeight: u(20), minHeight: u(20), marginTop: u(4) }}
       >
         {card ? card.artistName : idleSubtitle}
       </p>
