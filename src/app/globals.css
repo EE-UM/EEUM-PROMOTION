@@ -19,7 +19,7 @@
 
   /* 연말 캠페인 */
   --color-campaign: #651d1d; /* 배경 — 최종 시안 실측 (이전 #6e2522 보다 더 붉고 진하게) */
-  --color-campaign-deep: #511516; /* 배경 아래쪽 그림자 (campaign 과 같은 폭으로 내림) */
+  --color-campaign-deep: #551b1b; /* LP 완성 화면 그라디언트 어두운 끝 — 목표 화면 실측 */
   --color-cream: #f4ead8; /* 제목, 재생 버튼, LP 라벨, 톤암 */
   --color-cream-muted: #d4b8aa; /* 아티스트, 시간, 보조 문구 */
   --color-cream-shade: #c9bba2; /* 톤암 헤드 음영 */
@@ -42,7 +42,8 @@
   --color-lp-ring: #0a0a0a;
 
   /* 만들기·LP 완성·공유 시안 (2-2 ~ 3-4) */
-  --color-campaign-light: #732322; /* LP 완성 화면 배경 그라디언트 밝은 쪽 (campaign 과 같은 폭으로 내림) */
+  --color-campaign-light: #692222; /* LP 완성 화면 배경 그라디언트 밝은 쪽 — 목표 화면 실측 */
+  --color-campaign-mid: #5c1e1e; /* LP 완성 화면 그라디언트 가운데. 홈 배경(campaign)보다 진하게 — 목표 화면 실측 */
   --color-polaroid: #f8f3ea; /* 앨범 아트 폴라로이드 테두리 */
   --color-label-light: #fbf5ea; /* LP 완성 화면 LP 라벨 그라디언트 */
   --color-label-dark: #efe5d2;

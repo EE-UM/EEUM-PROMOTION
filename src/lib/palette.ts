@@ -4,8 +4,9 @@
  */
 export const palette = {
   campaign: "#651d1d",
-  campaignLight: "#732322",
-  campaignDeep: "#511516",
+  campaignLight: "#692222",
+  campaignMid: "#5c1e1e",
+  campaignDeep: "#551b1b",
   cream: "#f4ead8",
   creamMuted: "#d4b8aa",
   polaroid: "#f8f3ea",

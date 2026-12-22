@@ -48,7 +48,7 @@ function backdropSvg({ withBg }: { withBg: boolean }) {
   <defs>
     <radialGradient id="bg" cx="0.3" cy="0.2" r="1" gradientTransform="translate(0.3 0.2) scale(1.2 0.8) translate(-0.3 -0.2)">
       <stop offset="0" stop-color="${palette.campaignLight}"/>
-      <stop offset="0.55" stop-color="${palette.campaign}"/>
+      <stop offset="0.55" stop-color="${palette.campaignMid}"/>
       <stop offset="1" stop-color="${palette.campaignDeep}"/>
     </radialGradient>
     <radialGradient id="label" cx="0.4" cy="0.35" r="0.7">

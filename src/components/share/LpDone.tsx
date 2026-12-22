@@ -52,10 +52,10 @@ export function LpDone({ card }: { card: CampaignCard }) {
   return (
     <>
       {env.kakaoJsKey && <Script src={KAKAO_SDK} strategy="lazyOnload" crossOrigin="anonymous" />}
-      {/* 시안 배경: 왼쪽 위가 밝은 radial-gradient (120% 80% at 30% 20%) — 화면 전체 */}
+      {/* 배경: 왼쪽 가장자리가 밝고 오른쪽·아래로 진해진다 (최종 목표 화면 실측에 맞춘 값, 시안은 120% 80% at 30% 20%) — 화면 전체 */}
       <div
         aria-hidden
-        className="fixed inset-0 bg-[radial-gradient(120%_80%_at_30%_20%,var(--color-campaign-light)_0%,var(--color-campaign)_55%,var(--color-campaign-deep)_100%)]"
+        className="fixed inset-0 bg-[radial-gradient(140%_100%_at_0%_25%,var(--color-campaign-light)_25%,var(--color-campaign-mid)_70%,var(--color-campaign-deep)_100%)]"
       />
       <main
         className="relative mx-auto h-dvh overflow-x-visible overflow-y-clip"
