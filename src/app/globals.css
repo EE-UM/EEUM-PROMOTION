@@ -32,8 +32,8 @@
     var(--font-noto-sans-kr), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
 
   /* 19안 최종: 점묘 레터링, 톤암, LP (시안 HTML 값 그대로) */
-  --color-stitch: #a3343a;
-  --color-stitch-light: #ba4a4f;
+  --color-stitch: #a72f38; /* 점 바탕 — 최종 목표 화면 실측 (시안 #a3343a) */
+  --color-stitch-light: #d05054; /* 점 하이라이트 — 최종 목표 화면 실측 (시안 #ba4a4f) */
   --color-arm: #e9dfcc;
   --color-arm-light: #fff8ec;
   --color-pivot: #d9ccb4;

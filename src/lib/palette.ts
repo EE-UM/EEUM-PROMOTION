@@ -16,8 +16,8 @@ export const palette = {
   lpDeep: "#0d0d0d",
   miniLp: "#111111",
   vinyl: "#191919",
-  stitch: "#a3343a",
-  stitchLight: "#ba4a4f",
+  stitch: "#a72f38",
+  stitchLight: "#d05054",
   /** 시안 그림자 rgba(20,4,4,…) */
   shadowInk: "#140404",
 } as const;
