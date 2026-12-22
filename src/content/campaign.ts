@@ -22,7 +22,6 @@ export const campaignCopy = {
     errorTitle: "LP를 불러오지 못했어요",
     errorBody: "잠시 후 다시 시도해 주세요",
     noteLabel: "2026년, 이 노래는",
-    previewLabel: "미리듣기",
     cta: "내 올해의 LP 만들기",
   },
   /** 3-4 친구가 링크를 열었을 때 */

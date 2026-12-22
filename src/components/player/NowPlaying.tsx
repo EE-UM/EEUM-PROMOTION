@@ -6,6 +6,7 @@ const copy = campaignCopy.home;
 /** 시안(19안 최종, 390 폭) 의 px 값을 화면 폭에 맞춰 늘이고 줄인다. --u 는 TurntableStage 에서 정의 */
 export const u = (px: number) => `calc(${px} * var(--u))`;
 
+/** 진행 바의 스크린 리더 값 (화면에는 시간을 표시하지 않는다) */
 const formatTime = (sec: number) => {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
   const s = Math.floor(sec);
@@ -70,6 +71,7 @@ export function NowPlaying({
           disabled={!card}
           onChange={(e) => onSeek(Number(e.target.value))}
           aria-label="재생 위치"
+          aria-valuetext={`${formatTime(elapsed)} / ${formatTime(total)}`}
           className="block w-full cursor-pointer appearance-none rounded-full bg-cream/22 disabled:cursor-default [&::-moz-range-thumb]:size-0 [&::-webkit-slider-thumb]:size-0 [&::-webkit-slider-thumb]:appearance-none"
           style={{
             height: u(4),
@@ -78,18 +80,10 @@ export function NowPlaying({
             backgroundRepeat: "no-repeat",
           }}
         />
-        <div
-          className="flex justify-between font-medium text-cream/70 tabular-nums"
-          style={{ marginTop: u(8), fontSize: u(12), lineHeight: u(17) }}
-        >
-          <span>{formatTime(elapsed)}</span>
-          <span>
-            {copy.previewLabel} {formatTime(total)}
-          </span>
-        </div>
       </div>
 
-      <div className="flex items-center justify-center" style={{ gap: u(40), marginTop: u(10) }}>
+      {/* 진행 바 아래 시간 표시(0:00 / 미리듣기 0:30)는 빼고, 그 높이(8 + 17)만큼 띄워 아래 배치를 그대로 둔다 */}
+      <div className="flex items-center justify-center" style={{ gap: u(40), marginTop: u(35) }}>
         <ControlButton label="이전 사연" onClick={onPrev}>
           <rect x="5" y="5" width="2.4" height="14" rx="1.2" />
           <path d="M19 6.3v11.4c0 .8-.9 1.3-1.6.8L9.6 13c-.6-.4-.6-1.3 0-1.7l7.8-5.6c.7-.5 1.6 0 1.6.8z" />
