@@ -27,7 +27,7 @@ type Status = "idle" | "empty" | "error";
 type Props = {
   /** 고정 카드(3-4 친구 랜딩). 없으면 홈 랜덤 모드 */
   card?: CampaignCard;
-  /** LP 라벨 위 CTA (홈: 내 올해의 LP 만들기, 친구: 나도 남기기 + 노래로 답장하기). 사연을 들은 뒤 나타난다 */
+  /** LP 라벨 위 CTA (홈: 내 올해의 LP 만들기, 친구: 나도 남기기 + 노래로 답장하기). 처음부터 보인다 */
   footer: ReactNode;
   /** CTA 의 시안 y (홈 762, 친구 738) */
   footerTop: number;
@@ -226,8 +226,6 @@ export function TurntableStage({ card: fixedCard, footer, footerTop, footerHeigh
     } else drop();
   };
 
-  // 시안: 사연을 들은 뒤 CTA 가 나타난다 (홈은 남겨진 LP 가 없을 때도 보여 첫 LP 를 만들게 한다)
-  const showFooter = current !== null || (!fixedCard && status !== "idle");
   // 바늘을 들면(다 듣거나 직접 들어 올림) 처음 화면으로 — 다시 올리면 새 사연이 나온다
   const shown = armDown ? current : null;
 
@@ -312,19 +310,17 @@ export function TurntableStage({ card: fixedCard, footer, footerTop, footerHeigh
         </div>
       )}
 
-      {showFooter && (
-        // 시안: LP 라벨 위 (홈 top 762 / 친구 top 738)
-        <div
-          className="absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
-          style={{
-            // 시안 위치. 아래가 잘리는 화면에서는 바닥에서 14 만큼 띄워 화면 안에 둔다
-            top: `min(${designTop(footerTop)}, calc(100dvh - ${u(footerHeight + 14)}))`,
-            gap: u(6),
-          }}
-        >
-          {footer}
-        </div>
-      )}
+      {/* LP 라벨 위 CTA (홈 top 762 / 친구 top 738). 시안은 들은 뒤 나타났지만, 바늘을 올리기 전부터 보이게 바꿈 (기획 요청) */}
+      <div
+        className="absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
+        style={{
+          // 시안 위치. 아래가 잘리는 화면에서는 바닥에서 14 만큼 띄워 화면 안에 둔다
+          top: `min(${designTop(footerTop)}, calc(100dvh - ${u(footerHeight + 14)}))`,
+          gap: u(6),
+        }}
+      >
+        {footer}
+      </div>
 
       <audio
         ref={audioRef}

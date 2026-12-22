@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 
 const copy = campaignCopy.friend;
 
-/** 3-4: 친구의 노래를 들은 뒤 LP 라벨 위에 나오는 CTA (시안: 둘 다 2-2 노래 선택으로) */
+/** 3-4: 친구 랜딩 LP 라벨 위 CTA (처음부터 보인다) (시안: 둘 다 2-2 노래 선택으로) */
 export function FriendCtas({ cardId }: { cardId: string }) {
   return (
     <>
