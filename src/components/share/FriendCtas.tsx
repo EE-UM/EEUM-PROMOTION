@@ -1,28 +1,18 @@
 "use client";
 
-import { ChevronLink, PillLink } from "@/components/ui/PrimaryButton";
+import { PillLink } from "@/components/ui/PrimaryButton";
 import { campaignCopy } from "@/content/campaign";
 import { track } from "@/lib/analytics";
 
-const copy = campaignCopy.friend;
-
-/** 3-4: 친구 랜딩 LP 라벨 위 CTA (처음부터 보인다) (시안: 둘 다 2-2 노래 선택으로) */
+/** 3-4: 친구 랜딩 LP 라벨 위 CTA — 홈과 같은 버튼 하나 (클릭은 친구 랜딩 이벤트로 따로 센다) */
 export function FriendCtas({ cardId }: { cardId: string }) {
   return (
-    <>
-      <PillLink
-        href="/make"
-        width={256}
-        onClick={() => track({ name: "friend_make_click", params: { card_id: cardId } })}
-      >
-        {copy.cta}
-      </PillLink>
-      <ChevronLink
-        href="/make"
-        onClick={() => track({ name: "friend_reply_click", params: { card_id: cardId } })}
-      >
-        {copy.reply}
-      </ChevronLink>
-    </>
+    <PillLink
+      href="/make"
+      width={216}
+      onClick={() => track({ name: "friend_make_click", params: { card_id: cardId } })}
+    >
+      {campaignCopy.home.cta}
+    </PillLink>
   );
 }

@@ -31,8 +31,6 @@ export const campaignCopy = {
     subheading: "",
     noteBody: "친구의 2026 올해의 노래를 들어보세요",
     needleLabel: "바늘을 LP에 올려 친구의 노래 듣기",
-    cta: "나도 올해의 노래 남기기",
-    reply: "노래로 답장하기",
     notFound: "LP를 찾을 수 없어요",
   },
   /** 2-2 노래 선택 · 2-3 한 줄 작성 */

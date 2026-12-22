@@ -42,8 +42,7 @@ async function CardView({ params }: Props) {
   return (
     <TurntableStage
       card={card}
-      footerTop={738}
-      footerHeight={92}
+      footerTop={762}
       footer={<FriendCtas cardId={card.cardId} />}
     />
   );

@@ -27,9 +27,9 @@ type Status = "idle" | "empty" | "error";
 type Props = {
   /** 고정 카드(3-4 친구 랜딩). 없으면 홈 랜덤 모드 */
   card?: CampaignCard;
-  /** LP 라벨 위 CTA (홈: 내 올해의 LP 만들기, 친구: 나도 남기기 + 노래로 답장하기). 처음부터 보인다 */
+  /** LP 라벨 위 CTA (홈: 내 올해의 LP 만들기, 친구: 같은 버튼). 처음부터 보인다 */
   footer: ReactNode;
-  /** CTA 의 시안 y (홈 762, 친구 738) */
+  /** CTA 의 시안 y (홈·친구 762) */
   footerTop: number;
   /** footer 높이(시안 px). 아래가 잘려도 화면 안에 남게 올리는 데 쓴다 */
   footerHeight?: number;
@@ -310,7 +310,7 @@ export function TurntableStage({ card: fixedCard, footer, footerTop, footerHeigh
         </div>
       )}
 
-      {/* LP 라벨 위 CTA (홈 top 762 / 친구 top 738). 시안은 들은 뒤 나타났지만, 바늘을 올리기 전부터 보이게 바꿈 (기획 요청) */}
+      {/* LP 라벨 위 CTA (top 762). 시안은 들은 뒤 나타났지만, 바늘을 올리기 전부터 보이게 바꿈 (기획 요청) */}
       <div
         className="absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
         style={{
