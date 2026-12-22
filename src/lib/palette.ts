@@ -3,9 +3,9 @@
  * 값은 globals.css @theme 의 토큰과 반드시 같게 유지한다.
  */
 export const palette = {
-  campaign: "#6e2522",
-  campaignLight: "#7c2b27",
-  campaignDeep: "#5a1d1b",
+  campaign: "#651d1d",
+  campaignLight: "#732322",
+  campaignDeep: "#511516",
   cream: "#f4ead8",
   creamMuted: "#d4b8aa",
   polaroid: "#f8f3ea",

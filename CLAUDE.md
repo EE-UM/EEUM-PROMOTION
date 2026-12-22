@@ -128,12 +128,13 @@ iOS 앱(EEUM-RN `shared/ui/theme.ts`)과 공개 웹(`static/web/web.css`)의 토
 | `footnote` | `#8A8A8A` | 보조 텍스트                   |
 | `gray`     | `#8E8E93` | 비활성/구분선                 |
 
-캠페인 토큰 (시안에서 추출, `globals.css` `@theme`): `campaign #6E2522`, `cream #F4EAD8`, `cream-muted #D4B8AA`, `cta #8A2D2B`, `vinyl #191919` 등.
+캠페인 토큰 (시안에서 추출, `globals.css` `@theme`): `campaign #651D1D`, `cream #F4EAD8`, `cream-muted #D4B8AA`, `cta #8A2D2B`, `vinyl #191919` 등.
 CSS 변수를 못 쓰는 곳(메타데이터 `themeColor`, `next/og`)은 `src/lib/palette.ts` 상수를 쓰고, 값은 `globals.css` 와 같게 유지한다.
 
 - 폰트: **Noto Sans KR** — 19안 최종 시안 기준, `next/font/google` (OG 이미지는 `assets/fonts/` 의 Pretendard otf)
 - 기준 시안: "이음 메인 재생 화면 - 19안 최종 (1).html" (390×844, 0·2-2·2-3·2-4·3-1·3-2·3-4 화면). 좌표·색·동작을 그 값 그대로 쓴다
   - 시안과 다르게 둔 것: 미리듣기 30초(시안 1분), 한 줄 70자(시안 60자 — 기획 요청으로 70, BE `varchar(70)` V17), "올해 많이 들은" 목록 비움(근거 데이터 없음)
+  - 2026-12 기획 요청(최종 목표 화면 기준): 배경 `campaign` 을 `#651D1D` 로(시안 `#6E2522`), 홈·친구 랜딩 CTA 를 바늘 전부터 노출, 친구 랜딩도 홈과 같은 플레이어·CTA 하나, 진행 바 아래 시간 표시 제거
 - 로고·아이콘 원본: EEUM-BE `src/main/resources/static/web/img/` (logo.png, favicon.png, musicbox.png, musicnote.png)
 - 무드: 따뜻하고 조용한 아날로그 감성. 네온/그라디언트 과잉, 과한 애니메이션 지양
 - 임의의 hex 값 사용 금지 — 토큰에 없는 색이 필요하면 먼저 토큰을 추가하고 이유를 남긴다
